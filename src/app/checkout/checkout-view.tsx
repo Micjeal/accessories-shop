@@ -12,6 +12,7 @@ import {
 } from "@/lib/order-success";
 import { normalizeUgandaPhone, UGANDA_PHONE_HINT } from "@/lib/phone";
 
+type SavedAddress = { id: string; label: string | null; fullName: string; phone: string; city: string; area: string | null; addressLine: string; isDefault: boolean };
 type CheckoutViewProps = {
   defaultName: string;
   defaultPhone: string;
@@ -28,6 +29,7 @@ type CheckoutViewProps = {
   mtnName: string | null;
   airtelNumber: string | null;
   airtelName: string | null;
+  savedAddresses: SavedAddress[];
 };
 
 function parseSuccessItems(raw: unknown): OrderSuccessItem[] {
@@ -91,7 +93,7 @@ type AppliedDiscount = {
   total: number;
 };
 
-export function CheckoutView({ defaultName, defaultPhone, accountEmail, deliveryFee, deliveryKampalaFee, deliveryUpcountryFee, freeDeliveryThreshold, deliveryNote, estimatedDeliveryDays, paymentInstructions, codEnabled, mtnNumber, mtnName, airtelNumber, airtelName }: CheckoutViewProps) {
+export function CheckoutView({ defaultName, defaultPhone, accountEmail, deliveryFee, deliveryKampalaFee, deliveryUpcountryFee, freeDeliveryThreshold, deliveryNote, estimatedDeliveryDays, paymentInstructions, codEnabled, mtnNumber, mtnName, airtelNumber, airtelName, savedAddresses }: CheckoutViewProps) {
   const { items, hydrated, totalPrice, clearCart } = useCart();
   const router = useRouter();
 

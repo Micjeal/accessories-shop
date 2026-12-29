@@ -307,6 +307,16 @@ export async function POST(request: Request) {
         },
       });
 
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          fromStatus: null,
+          toStatus: "PENDING",
+          changedById: user?.id ?? null,
+          note: "Order placed",
+        },
+      });
+
       if (appliedDiscount) {
         await tx.discountRedemption.create({
           data: {
@@ -351,7 +361,7 @@ export async function POST(request: Request) {
       }
 
       return { order, lines };
-    });
+    }, { timeout: 30000 });
 
     return NextResponse.json(
       {

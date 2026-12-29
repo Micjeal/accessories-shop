@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 
 const SESSION_COOKIE_NAME = "session";
@@ -95,6 +96,7 @@ export async function destroySession(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
+  await connection();
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;

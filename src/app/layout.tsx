@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getStoreSettings } from "@/lib/settings";
 import { Inter, Playfair_Display } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
@@ -18,10 +19,28 @@ const playfair = Playfair_Display({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Accessories Shop | Uganda",
-  description: "Accessories shop in Uganda - bags, watches, phone accessories, jewelry and more.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const fallback: Metadata = {
+    title: "Accessories Shop | Uganda",
+    description: "Accessories shop in Uganda - bags, watches, phone accessories, jewelry and more.",
+  };
+  try {
+    const settings = await getStoreSettings();
+    const title = settings.metaTitle?.trim() || settings.storeName || fallback.title as string;
+    const description = settings.metaDescription?.trim() || fallback.description as string;
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        images: settings.ogImageUrl ? [{ url: settings.ogImageUrl }] : undefined,
+      },
+    };
+  } catch {
+    return fallback;
+  }
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

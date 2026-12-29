@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { WishlistMerge } from "@/components/wishlist-button";
 
 /**
  * Hides storefront chrome (header, footer, mobile bottom nav) on /admin/*
@@ -29,6 +30,7 @@ export function StorefrontChrome({
   return (
     <>
       {header}
+      <WishlistMerge />
       <main className="flex flex-1 flex-col pb-20 md:pb-0">{children}</main>
       {footer}
       {mobileNav}

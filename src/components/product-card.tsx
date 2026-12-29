@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatUGX } from "@/lib/format";
 import { ProductImage } from "@/components/product-image";
+import { WishlistButton } from "@/components/wishlist-button";
 
 export type ProductCardData = {
   id: string;
@@ -37,6 +38,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             isOutOfStock ? "opacity-65 grayscale" : ""
           }`}
         />
+        <div className="absolute right-3 top-3 z-10">
+          <WishlistButton productId={product.id} />
+        </div>
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           {isOutOfStock ? (
             <span className="rounded-full bg-[#0A0A0A]/88 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">

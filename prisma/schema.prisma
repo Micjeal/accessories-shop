@@ -55,6 +55,9 @@ model User {
   orders              Order[]
   discountRedemptions DiscountRedemption[]
   reviews             Review[]
+  wishlists           Wishlist[]
+  addresses           Address[]
+  statusChanges       OrderStatusHistory[] @relation("OrderStatusHistoryChangedBy")
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
@@ -93,6 +96,7 @@ model Product {
   orderItems     OrderItem[]
   reviews        Review[]
   images         ProductImage[]
+  wishlists      Wishlist[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -111,6 +115,35 @@ model ProductImage {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([productId, sortOrder])
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  label       String?
+  fullName    String
+  phone       String
+  city        String
+  area        String?
+  addressLine String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model ProductVariant {
@@ -158,6 +191,20 @@ enum PaymentMethod {
   AIRTEL_MONEY
 }
 
+model OrderStatusHistory {
+  id          String   @id @default(cuid())
+  orderId     String
+  fromStatus  String?
+  toStatus    String
+  changedById String?
+  note        String?
+  createdAt   DateTime @default(now())
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy   User?    @relation("OrderStatusHistoryChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
 model Order {
   id                  String               @id @default(cuid())
   orderNumber         String               @unique
@@ -184,6 +231,7 @@ model Order {
   payments            Payment[]
   discountRedemption  DiscountRedemption?
   reviews             Review[]
+  statusHistory       OrderStatusHistory[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 

@@ -27,7 +27,7 @@ function isPaymentStatus(value: unknown): value is PaymentStatusValue {
 
 export async function PATCH(request: Request, { params }: RouteParams) {
   try {
-    await requirePermission("order:update");
+    const admin = await requirePermission("order:update");
     const { id } = await params;
     const body = await readJsonObject(request);
 
@@ -84,6 +84,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
         let stockRestored = false;
         let discountUsageRestored = false;
+        let statusChanged = false;
 
         if (nextStatus === "CANCELLED" && order.status !== "CANCELLED") {
           // Guarded transition: only the transaction that actually flips the
@@ -95,6 +96,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           });
 
           if (claimed.count === 1) {
+            statusChanged = true;
             for (const item of order.items) {
               if (item.variantId) {
                 await tx.productVariant.updateMany({
@@ -114,6 +116,9 @@ export async function PATCH(request: Request, { params }: RouteParams) {
               discountUsageRestored = restored.count === 1;
             }
             stockRestored = true;
+            await tx.orderStatusHistory.create({
+              data: { orderId: id, fromStatus: order.status, toStatus: "CANCELLED", changedById: admin.id, note: "Cancelled by admin" },
+            });
           } else {
             // Another request cancelled it first; just apply payment status.
             await tx.order.update({
@@ -122,12 +127,17 @@ export async function PATCH(request: Request, { params }: RouteParams) {
             });
           }
         } else {
-          const data: { status?: UpdatableOrderStatus; paymentStatus?: PaymentStatusValue } =
-            {};
-          if (nextStatus !== undefined) data.status = nextStatus;
-          if (nextPaymentStatus !== undefined) data.paymentStatus = nextPaymentStatus;
+          const data: { status?: UpdatableOrderStatus; paymentStatus?: PaymentStatusValue } = {};
+          if (nextStatus !== undefined && nextStatus !== order.status) data.status = nextStatus;
+          if (nextPaymentStatus !== undefined && nextPaymentStatus !== order.paymentStatus) data.paymentStatus = nextPaymentStatus;
           if (Object.keys(data).length > 0) {
             await tx.order.update({ where: { id }, data });
+            if (data.status !== undefined) {
+              statusChanged = true;
+              await tx.orderStatusHistory.create({
+                data: { orderId: id, fromStatus: order.status, toStatus: data.status, changedById: admin.id, note: "Status updated by admin" },
+              });
+            }
           }
         }
 
@@ -142,7 +152,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           },
         });
 
-        return { order: updated, stockRestored, discountUsageRestored };
+        return { order: updated, stockRestored, discountUsageRestored, statusChanged };
       },
       { timeout: 30000 },
     );

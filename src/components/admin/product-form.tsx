@@ -74,6 +74,23 @@ export function ProductForm({
   const [price, setPrice] = useState(initial.price);
   const [compareAtPrice, setCompareAtPrice] = useState(initial.compareAtPrice);
   const [imageUrl, setImageUrl] = useState(initial.imageUrl);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  async function uploadImageInline(file: File) {
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/uploads", { method: "POST", body: fd });
+      const data: any = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Image upload failed.");
+      if (typeof data?.url === "string") setImageUrl(data.url);
+    } catch (e: any) {
+      setError(e?.message || "Image upload failed.");
+    } finally {
+      setUploadingImage(false);
+    }
+  }
   const [attributes, setAttributes] = useState<ProductFormAttributeRow[]>(initial.attributes);
   const [isActive, setIsActive] = useState(initial.isActive);
   const [isFeatured, setIsFeatured] = useState(initial.isFeatured);

@@ -4,7 +4,7 @@ import { useState } from "react";
 type Img = { id: string; url: string; isPrimary: boolean; sortOrder: number };
 
 export function ProductImagesManager({ productId, initialImages }: { productId: string; initialImages: Img[] }) {
-  const [images, setImages] = useState<Img[]>(initialImages);
+  const [images, setImages] = useState<Img[]>([...initialImages].sort((a,b)=>Number(b.isPrimary)-Number(a.isPrimary)||a.sortOrder-b.sortOrder));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,7 +16,7 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
       const up = await fetch("/api/admin/uploads", { method: "POST", body: fd });
       const upData: any = await up.json().catch(() => null);
       if (!up.ok) throw new Error(upData?.error || "Upload failed.");
-      const add = await fetch(`/api/admin/products/${productId}/images`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: upData.url, isPrimary: images.length === 0 }) });
+      const add = await fetch(`/api/admin/products/${productId}/images`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: upData.url, isPrimary: images.length === 0, sortOrder: images.length }) });
       const addData: any = await add.json().catch(() => null);
       if (!add.ok) throw new Error(addData?.error || "Could not save image.");
       setImages((prev) => [...prev, addData.image].sort((a,b)=>Number(b.isPrimary)-Number(a.isPrimary)||a.sortOrder-b.sortOrder));
@@ -29,8 +29,26 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
       const res = await fetch(`/api/admin/products/${productId}/images/${imageId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPrimary: true }) });
       const data: any = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error || "Could not update image.");
-      setImages((prev) => prev.map((img) => ({ ...img, isPrimary: img.id === imageId })));
+      setImages((prev) => prev.map((img) => ({ ...img, isPrimary: img.id === imageId })).sort((a,b)=>Number(b.isPrimary)-Number(a.isPrimary)||a.sortOrder-b.sortOrder));
     } catch (e: any) { setError(e.message || "Failed."); } finally { setBusy(false); }
+  }
+
+  async function move(imageId: string, dir: -1 | 1) {
+    const idx = images.findIndex((i) => i.id === imageId);
+    const j = idx + dir;
+    if (idx < 0 || j < 0 || j >= images.length) return;
+    const a = images[idx]; const b = images[j];
+    setBusy(true); setError(null);
+    try {
+      const r1 = await fetch(`/api/admin/products/${productId}/images/${a.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sortOrder: b.sortOrder }) });
+      const r2 = await fetch(`/api/admin/products/${productId}/images/${b.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sortOrder: a.sortOrder }) });
+      if (!r1.ok || !r2.ok) throw new Error("Could not reorder images.");
+      const next = [...images];
+      next[idx] = { ...a, sortOrder: b.sortOrder };
+      next[j] = { ...b, sortOrder: a.sortOrder };
+      next.sort((x,y)=>Number(y.isPrimary)-Number(x.isPrimary)||x.sortOrder-y.sortOrder);
+      setImages(next);
+    } catch (e: any) { setError(e.message || "Reorder failed."); } finally { setBusy(false); }
   }
 
   async function remove(imageId: string) {
@@ -49,7 +67,7 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-[#0A0A0A]">Product images</h2>
-          <p className="mt-1 text-xs text-stone-500">JPG/PNG/WEBP, max 5MB. First/primary image is used as main.</p>
+          <p className="mt-1 text-xs text-stone-500">JPG/PNG/WEBP, max 5MB. First/primary image is used as main. Use Up/Down to reorder.</p>
         </div>
         <label className={`inline-flex h-10 cursor-pointer items-center rounded-full bg-[#0A0A0A] px-4 text-sm font-medium text-white ${busy ? "opacity-60" : ""}`}>
           {busy ? "Working..." : "Upload image"}
@@ -61,13 +79,15 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
         <p className="mt-4 text-sm text-stone-500">No gallery images yet. The product image URL is still used as fallback.</p>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {images.map((img) => (
+          {images.map((img, idx) => (
             <div key={img.id} className="overflow-hidden rounded-xl border border-[#e7e1d8] bg-[#FAF7F2]">
-              <div className="aspect-square bg-[#efe9df]"><img src={img.url} alt="Product" className="h-full w-full object-cover" /></div>
+              <div className="aspect-square bg-[#efe9df]"><img src={img.url} alt="Product image" className="h-full w-full object-cover" /></div>
               <div className="space-y-2 p-2">
                 <p className="truncate text-[11px] text-stone-500">{img.isPrimary ? "Primary" : `Order ${img.sortOrder}`}</p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {!img.isPrimary ? <button type="button" disabled={busy} onClick={() => void setPrimary(img.id)} className="text-[11px] font-medium text-[#8a6722] underline">Make primary</button> : null}
+                  <button type="button" disabled={busy || idx === 0} onClick={() => void move(img.id, -1)} className="text-[11px] font-medium text-stone-700 underline disabled:opacity-40">Up</button>
+                  <button type="button" disabled={busy || idx === images.length - 1} onClick={() => void move(img.id, 1)} className="text-[11px] font-medium text-stone-700 underline disabled:opacity-40">Down</button>
                   <button type="button" disabled={busy} onClick={() => void remove(img.id)} className="text-[11px] font-medium text-red-700 underline">Remove</button>
                 </div>
               </div>

@@ -78,6 +78,10 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
           product: { select: { slug: true } },
         },
       },
+      statusHistory: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, fromStatus: true, toStatus: true, note: true, createdAt: true, changedBy: { select: { name: true, email: true } } },
+      },
     },
   });
 
@@ -98,9 +102,12 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
           >
             ← Back to orders
           </Link>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-[#8a6722]">
-            Order details
-          </p>
+          <div className="mt-4 flex items-center gap-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#8a6722]">
+              Order details
+            </p>
+            <Link href={`/admin/orders/${order.id}/print`} className="inline-flex h-8 items-center rounded-lg border border-stone-300 bg-white px-3 text-xs font-medium text-stone-700 hover:bg-[#FAF7F2]">Print invoice</Link>
+          </div>
           <h1 className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-tight text-[#0A0A0A] sm:text-3xl">
             <span>Order #{shortOrderId(order.id)}</span>
             <span
@@ -271,6 +278,32 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
           canDelete={canDelete}
         />
       </div>
+
+      <section className="mt-6 rounded-2xl border border-[#e7e1d8] bg-white p-5 shadow-sm sm:p-6">
+        <h2 className="text-base font-semibold tracking-tight text-[#0A0A0A]">Order timeline</h2>
+        <p className="mt-1 text-xs text-stone-500">Status history for this order.</p>
+        {order.statusHistory.length === 0 ? (
+          <p className="mt-4 text-sm text-stone-500">No history recorded yet.</p>
+        ) : (
+          <ol className="mt-4 space-y-3">
+            {order.statusHistory.map((h) => (
+              <li key={h.id} className="flex gap-3 text-sm">
+                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#C9A24B]" />
+                <div>
+                  <p className="font-medium text-[#0A0A0A]">
+                    {h.fromStatus ? `${h.fromStatus} ? ${h.toStatus}` : h.toStatus}
+                    {h.note ? <span className="ml-2 font-normal text-stone-500">� {h.note}</span> : null}
+                  </p>
+                  <p className="mt-0.5 text-xs text-stone-500">
+                    {formatAdminDateTime(h.createdAt)}
+                    {h.changedBy ? ` � ${h.changedBy.name || h.changedBy.email}` : ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
     </div>
   );
 }

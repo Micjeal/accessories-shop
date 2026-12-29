@@ -10,6 +10,7 @@ import { ProductImage } from "@/components/product-image";
 import { ProductPurchasePanel } from "@/components/product-purchase-panel";
 import { ProductCard } from "@/components/product-card";
 import { ProductReviews } from "@/components/product-reviews";
+import { WishlistButton } from "@/components/wishlist-button";
 
 export const instant = false;
 
@@ -180,12 +181,15 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
 
         <div className="lg:py-2">
-          <Link
-            href={`/category/${product.category.slug}`}
-            className="inline-flex items-center rounded-full border border-[#eadcae] bg-[#FBF6E8] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a6722] transition-colors hover:bg-[#f6efda]"
-          >
-            {product.category.name}
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href={`/category/${product.category.slug}`}
+              className="inline-flex items-center rounded-full border border-[#eadcae] bg-[#FBF6E8] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a6722] transition-colors hover:bg-[#f6efda]"
+            >
+              {product.category.name}
+            </Link>
+            <WishlistButton productId={product.id} />
+          </div>
           <h1 className="mt-4 font-serif text-4xl leading-[1.05] tracking-tight text-[#0A0A0A] sm:text-5xl">{product.name}</h1>
           {isOutOfStock ? (
             <span className="mt-4 inline-flex items-center rounded-full bg-red-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-red-700 ring-1 ring-red-200">

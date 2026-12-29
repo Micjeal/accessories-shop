@@ -10,11 +10,9 @@ import { AdminForbidden } from "@/components/admin/admin-forbidden";
 import {
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
-  ORDER_STATUS_STYLES,
-  PAYMENT_STATUS_LABELS,
-  PAYMENT_STATUS_STYLES,
   type OrderStatusValue,
 } from "@/lib/order-status";
+import { BulkOrdersTable } from "@/components/admin/bulk-orders-table";
 
 export const metadata: Metadata = {
   title: "Admin Orders | Accessories Shop",
@@ -48,6 +46,7 @@ export default async function AdminOrdersPage({ searchParams }: AdminOrdersPageP
   const rawStatus = typeof params.status === "string" ? params.status.trim() : "";
   const statusFilter: OrderStatusValue | "" = isOrderStatus(rawStatus) ? rawStatus : "";
 
+  const canUpdate = hasPermission(user, "order:update");
   const orders = await prisma.order.findMany({
     where: statusFilter ? { status: statusFilter } : {},
     orderBy: { createdAt: "desc" },
@@ -131,75 +130,11 @@ export default async function AdminOrdersPage({ searchParams }: AdminOrdersPageP
           </p>
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-2xl border border-[#e7e1d8] bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#e7e1d8] text-sm">
-              <thead className="bg-[#FAF7F2] text-left text-xs uppercase tracking-wider text-stone-500">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Order</th>
-                  <th className="px-4 py-3 font-medium">Customer</th>
-                  <th className="px-4 py-3 font-medium">Phone</th>
-                  <th className="px-4 py-3 text-right font-medium">Total</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Payment</th>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#efe9df]">
-                {orders.map((order) => (
-                  <tr
-                    key={order.id}
-                    data-order-id={order.id}
-                    className="hover:bg-[#FAF7F2]"
-                  >
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/admin/orders/${order.id}`}
-                        title={order.id}
-                        className="font-mono text-xs font-semibold text-[#8a6722] hover:underline"
-                      >
-                        #{shortOrderId(order.id)}
-                      </Link>
-                      <p className="mt-0.5 font-mono text-[11px] text-stone-400">
-                        {order.orderNumber}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 font-medium text-[#0A0A0A]">
-                      {order.customerName}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-stone-600">
-                      {order.phone}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-[#0A0A0A]">
-                      {formatUGX(order.total)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          ORDER_STATUS_STYLES[order.status] ?? "bg-stone-100 text-stone-700"
-                        }`}
-                      >
-                        {ORDER_STATUS_LABELS[order.status] ?? order.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          PAYMENT_STATUS_STYLES[order.paymentStatus] ??
-                          "bg-stone-100 text-stone-700"
-                        }`}
-                      >
-                        {PAYMENT_STATUS_LABELS[order.paymentStatus] ?? order.paymentStatus}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-stone-500">
-                      {formatAdminDateTime(order.createdAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="mt-6">
+          <BulkOrdersTable
+            canUpdate={canUpdate}
+            orders={orders.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() }))}
+          />
         </div>
       )}
     </div>
