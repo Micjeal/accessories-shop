@@ -1,16 +1,7 @@
-import { NextResponse } from "next/server";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
-import crypto from "crypto";
+﻿import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-api";
-
-const ALLOWED = new Map([
-  ["image/jpeg", "jpg"],
-  ["image/png", "png"],
-  ["image/webp", "webp"],
-]);
-const MAX_BYTES = 5 * 1024 * 1024;
+import { storeUploadedImage, validateImageFile, MAX_UPLOAD_BYTES } from "@/lib/uploads";
 
 export async function POST(request: Request) {
   try {
@@ -20,23 +11,22 @@ export async function POST(request: Request) {
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Image file is required." }, { status: 400 });
     }
-    const ext = ALLOWED.get(file.type);
-    if (!ext) {
-      return NextResponse.json({ error: "Only JPG, PNG, and WEBP images are allowed." }, { status: 400 });
-    }
-    if (file.size <= 0 || file.size > MAX_BYTES) {
-      return NextResponse.json({ error: "Image must be 5MB or smaller." }, { status: 400 });
+    const validation = validateImageFile(file);
+    if ("error" in validation) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
     }
     const bytes = Buffer.from(await file.arrayBuffer());
-    if (bytes.length > MAX_BYTES) {
+    if (bytes.length === 0 || bytes.length > MAX_UPLOAD_BYTES) {
       return NextResponse.json({ error: "Image must be 5MB or smaller." }, { status: 400 });
     }
-    const name = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${ext}`;
-    const dir = path.join(process.cwd(), "public", "uploads", "products");
-    await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, name), bytes);
-    return NextResponse.json({ url: `/uploads/products/${name}` }, { status: 201 });
+
+    const stored = await storeUploadedImage(file, bytes);
+    return NextResponse.json({ url: stored.url, publicId: stored.publicId }, { status: 201 });
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("Cloudinary") || message.includes("Image storage is not configured")) {
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
     return adminErrorResponse(error, "Upload error");
   }
 }

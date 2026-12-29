@@ -73,8 +73,9 @@ async function main() {
     const res = await fetch(`${BASE}/api/admin/uploads`, { method: "POST", headers: auth(admin.cookie), body: fd });
     assert("oversize rejected 400", res.status === 400);
   }
-  // valid upload
+  // valid upload (local fallback mode expected; Cloudinary mode skips local-disk assertions)
   let uploadedUrl = "";
+  let uploadedPublicId: string | null = null;
   {
     const bytes = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,13,73,68,65,84,120,156,99,248,15,0,0,1,1,0,5,0,250,175,0,0,0,0,73,69,78,68,174,66,96,130]);
     const fd = new FormData();
@@ -82,19 +83,29 @@ async function main() {
     const res = await fetch(`${BASE}/api/admin/uploads`, { method: "POST", headers: auth(admin.cookie), body: fd });
     const data: any = await res.json().catch(() => null);
     assert("valid upload 201", res.status === 201);
-    assert("upload returns safe url", typeof data?.url === "string" && data.url.startsWith("/uploads/products/"));
+    assert("upload returns url string", typeof data?.url === "string" && data.url.length > 0);
     uploadedUrl = data.url;
-    const filePath = path.join(process.cwd(), "public", uploadedUrl.replace(/^\//, ""));
-    assert("uploaded file exists", fs.existsSync(filePath));
+    uploadedPublicId = typeof data?.publicId === "string" ? data.publicId : null;
+    const isLocal = uploadedUrl.startsWith("/uploads/products/");
+    const isCloudinary = uploadedUrl.startsWith("https://res.cloudinary.com/");
+    assert("upload url is local path or Cloudinary secure_url", isLocal || isCloudinary);
+    if (isLocal) {
+      const filePath = path.join(process.cwd(), "public", uploadedUrl.replace(/^\//, ""));
+      assert("uploaded local file exists", fs.existsSync(filePath));
+    } else {
+      console.log("INFO cloudinary upload mode detected; skipping local-file assertions (no Cloudinary network mock needed)");
+      assert("cloudinary upload returns publicId", typeof uploadedPublicId === "string" && uploadedPublicId.length > 0);
+    }
   }
   // gallery add
   let imageId = "";
   {
-    const res = await fetch(`${BASE}/api/admin/products/${product.id}/images`, { method: "POST", headers: { ...auth(admin.cookie), "content-type": "application/json" }, body: JSON.stringify({ url: uploadedUrl, isPrimary: true, sortOrder: 0 }) });
+    const res = await fetch(`${BASE}/api/admin/products/${product.id}/images`, { method: "POST", headers: { ...auth(admin.cookie), "content-type": "application/json" }, body: JSON.stringify({ url: uploadedUrl, publicId: uploadedPublicId, isPrimary: true, sortOrder: 0 }) });
     const data: any = await res.json().catch(() => null);
     assert("gallery add 201", res.status === 201);
     imageId = data?.image?.id;
     assert("gallery image id returned", typeof imageId === "string");
+    assert("gallery stores publicId when provided", (uploadedPublicId === null) ? data?.image?.publicId == null : data?.image?.publicId === uploadedPublicId);
   }
   // set primary
   {
@@ -108,8 +119,8 @@ async function main() {
     assert("delete image 200", res.status === 200 && data?.success === true);
   }
 
-  // cleanup
-  if (uploadedUrl) {
+  // cleanup (local fallback file only; DB record already deleted by API test)
+  if (uploadedUrl && uploadedUrl.startsWith("/uploads/products/")) {
     const filePath = path.join(process.cwd(), "public", uploadedUrl.replace(/^\//, ""));
     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
   }

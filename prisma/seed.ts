@@ -360,15 +360,15 @@ const PRODUCTS: SeedProduct[] = [
   },
 ];
 
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} is not set`);
-  }
-  return value;
+function optionalEnv(name: string): string | null {
+  const value = process.env[name]?.trim();
+  return value ? value : null;
 }
 
 async function main() {
+  const isProduction = process.env.NODE_ENV === "production";
+  const seedDemoData = process.env.SEED_DEMO_DATA === "true";
+
   // Roles
   for (const role of ROLES) {
     await prisma.role.upsert({
@@ -428,29 +428,34 @@ async function main() {
     }
   }
 
-  // Seed users from env
-  const seedUsers = [
-    {
-      roleName: "SUPER_ADMIN",
-      name: "Shop Admin",
-      email: requireEnv("ADMIN_EMAIL"),
-      password: requireEnv("ADMIN_PASSWORD"),
-    },
-    {
-      roleName: "MANAGER",
-      name: "Shop Manager",
-      email: requireEnv("MANAGER_EMAIL"),
-      password: requireEnv("MANAGER_PASSWORD"),
-    },
-  ];
+  // Seed users from env (optional). Never create default/known-password users.
+  const adminEmail = optionalEnv("ADMIN_EMAIL");
+  const adminPassword = optionalEnv("ADMIN_PASSWORD");
+  const managerEmail = optionalEnv("MANAGER_EMAIL");
+  const managerPassword = optionalEnv("MANAGER_PASSWORD");
+
+  const seedUsers: Array<{ roleName: string; name: string; email: string; password: string }> = [];
+  if (adminEmail && adminPassword) {
+    seedUsers.push({ roleName: "SUPER_ADMIN", name: "Shop Admin", email: adminEmail, password: adminPassword });
+  } else {
+    console.log("Seed: skipping SUPER_ADMIN user (set ADMIN_EMAIL and ADMIN_PASSWORD to create).");
+  }
+  if (managerEmail && managerPassword) {
+    seedUsers.push({ roleName: "MANAGER", name: "Shop Manager", email: managerEmail, password: managerPassword });
+  } else {
+    console.log("Seed: skipping MANAGER user (set MANAGER_EMAIL and MANAGER_PASSWORD to create).");
+  }
 
   for (const u of seedUsers) {
     const role = await prisma.role.findUniqueOrThrow({ where: { name: u.roleName } });
+    const existing = await prisma.user.findUnique({ where: { email: u.email } });
+    if (existing) {
+      console.log(`Seed: user exists, leaving unchanged (${u.email}).`);
+      continue;
+    }
     const passwordHash = await bcrypt.hash(u.password, 12);
-    await prisma.user.upsert({
-      where: { email: u.email },
-      update: { name: u.name, roleId: role.id, passwordHash, isActive: true },
-      create: {
+    await prisma.user.create({
+      data: {
         name: u.name,
         email: u.email,
         passwordHash,
@@ -458,63 +463,66 @@ async function main() {
         isActive: true,
       },
     });
+    console.log(`Seed: created user ${u.email} (${u.roleName}).`);
   }
 
-  // Categories
+  // Categories (create if missing; do not overwrite existing data)
   for (const category of CATEGORIES) {
-    await prisma.category.upsert({
-      where: { slug: category.slug },
-      update: {
-        name: category.name,
-        description: category.description,
-        imageUrl: category.imageUrl,
-      },
-      create: category,
-    });
-  }
-
-  // Products + variants (idempotent by product slug and variant sku)
-  for (const product of PRODUCTS) {
-    const category = await prisma.category.findUniqueOrThrow({
-      where: { slug: product.categorySlug },
-    });
-    const imageUrl = `https://placehold.co/600x600?text=${encodeURIComponent(product.name)}`;
-    const data = {
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      compareAtPrice: product.compareAtPrice ?? null,
-      imageUrl,
-      attributes: product.attributes as Prisma.InputJsonValue,
-      isActive: true,
-      isFeatured: product.isFeatured ?? false,
-      categoryId: category.id,
-    };
-
-    const savedProduct = await prisma.product.upsert({
-      where: { slug: product.slug },
-      update: data,
-      create: { ...data, slug: product.slug },
-    });
-
-    for (const variant of product.variants) {
-      const variantData = {
-        productId: savedProduct.id,
-        color: variant.color,
-        size: variant.size,
-        price: variant.price,
-        stock: variant.stock,
-        isActive: true,
-      };
-      await prisma.productVariant.upsert({
-        where: { sku: variant.sku },
-        update: variantData,
-        create: { ...variantData, sku: variant.sku },
-      });
+    const existing = await prisma.category.findUnique({ where: { slug: category.slug } });
+    if (!existing) {
+      await prisma.category.create({ data: category });
+      console.log(`Seed: created category ${category.slug}.`);
     }
   }
 
-  // Store settings singleton (idempotent). Do not overwrite admin-edited values on re-seed.
+  // Demo products/variants are opt-in to avoid overwriting real/prod data.
+  if (seedDemoData) {
+    for (const product of PRODUCTS) {
+      const category = await prisma.category.findUniqueOrThrow({
+        where: { slug: product.categorySlug },
+      });
+      const imageUrl = `https://placehold.co/600x600?text=${encodeURIComponent(product.name)}`;
+      const data = {
+        name: product.name,
+        description: product.description,
+        price: product.price,
+        compareAtPrice: product.compareAtPrice ?? null,
+        imageUrl,
+        attributes: product.attributes as Prisma.InputJsonValue,
+        isActive: true,
+        isFeatured: product.isFeatured ?? false,
+        categoryId: category.id,
+      };
+
+      const existingProduct = await prisma.product.findUnique({ where: { slug: product.slug } });
+      if (existingProduct) {
+        console.log(`Seed: product exists, leaving unchanged (${product.slug}).`);
+        continue;
+      }
+      const savedProduct = await prisma.product.create({ data: { ...data, slug: product.slug } });
+
+      for (const variant of product.variants) {
+        const existingVariant = await prisma.productVariant.findUnique({ where: { sku: variant.sku } });
+        if (existingVariant) continue;
+        await prisma.productVariant.create({
+          data: {
+            productId: savedProduct.id,
+            sku: variant.sku,
+            color: variant.color,
+            size: variant.size,
+            price: variant.price,
+            stock: variant.stock,
+            isActive: true,
+          },
+        });
+      }
+    }
+    console.log("Seed: demo product seeding enabled (SEED_DEMO_DATA=true).");
+  } else {
+    console.log("Seed: skipping demo products (set SEED_DEMO_DATA=true to seed demo catalog).");
+  }
+
+  // Store settings singleton (idempotent). Do not overwrite admin-edited values.
   await prisma.storeSettings.upsert({
     where: { id: "default" },
     update: {},
@@ -558,7 +566,8 @@ async function main() {
     },
   });
 
-  console.log("Seed complete.");
+  console.log(`Seed complete (production=${isProduction}, demoData=${seedDemoData}).`);
+
 }
 
 main()

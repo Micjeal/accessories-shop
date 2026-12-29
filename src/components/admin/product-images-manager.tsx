@@ -16,7 +16,7 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
       const up = await fetch("/api/admin/uploads", { method: "POST", body: fd });
       const upData: any = await up.json().catch(() => null);
       if (!up.ok) throw new Error(upData?.error || "Upload failed.");
-      const add = await fetch(`/api/admin/products/${productId}/images`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: upData.url, isPrimary: images.length === 0, sortOrder: images.length }) });
+      const add = await fetch(`/api/admin/products/${productId}/images`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: upData.url, publicId: upData.publicId ?? null, isPrimary: images.length === 0, sortOrder: images.length }) });
       const addData: any = await add.json().catch(() => null);
       if (!add.ok) throw new Error(addData?.error || "Could not save image.");
       setImages((prev) => [...prev, addData.image].sort((a,b)=>Number(b.isPrimary)-Number(a.isPrimary)||a.sortOrder-b.sortOrder));

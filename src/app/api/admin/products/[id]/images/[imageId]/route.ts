@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth";
 import { adminErrorResponse, readJsonObject } from "@/lib/admin-api";
 import { AdminError } from "@/lib/admin";
 import { prisma } from "@/lib/db";
+import { deleteStoredImage } from "@/lib/uploads";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string; imageId: string }> }) {
   try {
@@ -56,8 +57,16 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
         }
       }
     });
+
+    // Best-effort/explicit storage cleanup after DB delete.
+    await deleteStoredImage({ url: existing.url, publicId: existing.publicId });
+
     return NextResponse.json({ success: true });
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("Cloudinary")) {
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
     return adminErrorResponse(error, "Delete product image error");
   }
 }
