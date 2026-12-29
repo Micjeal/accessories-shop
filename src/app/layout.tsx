@@ -6,7 +6,7 @@ import "./globals.css";
 import { Header, HeaderFallback } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
-import { StorefrontChrome } from "@/components/storefront-chrome";
+import { StorefrontTopChrome, StorefrontBottomChrome } from "@/components/storefront-chrome";
 import { CartProvider } from "@/lib/cart";
 
 const inter = Inter({
@@ -53,17 +53,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body suppressHydrationWarning className="flex min-h-full flex-col bg-[#FAF7F2] text-[#1a1612]">
         <CartProvider>
           <Suspense fallback={null}>
-          <StorefrontChrome
-            header={
-              <Suspense fallback={<HeaderFallback />}>
-                <Header />
-              </Suspense>
-            }
-            footer={<Suspense fallback={<footer className="border-t border-[#e7e1d8] bg-[#F5F0E8]"><div className="mx-auto max-w-6xl px-4 py-10 text-sm text-stone-500">Loading...</div></footer>}><Footer /></Suspense>}
-            mobileNav={<MobileBottomNav />}
-          >
-            {children}
-          </StorefrontChrome>
+            <StorefrontTopChrome header={<Suspense fallback={<HeaderFallback />}><Header /></Suspense>} />
+          </Suspense>
+          <main className="flex flex-1 flex-col pb-20 md:pb-0">{children}</main>
+          <Suspense fallback={null}>
+            <StorefrontBottomChrome
+              footer={<Suspense fallback={<footer className="border-t border-[#e7e1d8] bg-[#F5F0E8]"><div className="mx-auto max-w-6xl px-4 py-10 text-sm text-stone-500">Loading...</div></footer>}><Footer /></Suspense>}
+              mobileNav={<MobileBottomNav />}
+            />
           </Suspense>
         </CartProvider>
       </body>

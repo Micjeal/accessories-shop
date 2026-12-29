@@ -450,7 +450,7 @@ async function main() {
     );
     assert((await prisma.order.count()) === ordersBefore, "out-of-stock rejection must not create an order");
     assert((await prisma.orderItem.count()) === itemsBefore, "out-of-stock rejection must not create items");
-    assert((await stockOf(screenProtector.id)) === 0, "out-of-stock variant stock must remain 0");
+    assert((await stockOf(screenProtector.id)) === screenProtector.stock, "out-of-stock variant stock must remain unchanged");
     pass("out-of-stock rejection left stock and orders unchanged", `orders=${ordersBefore} stock=0`);
   }
 

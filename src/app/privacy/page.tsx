@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { getStoreSettings } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Privacy Policy | Accessories Shop" };
+export const instant = false;
 export default async function PrivacyPage() {
   await connection();
   const settings = await getStoreSettings();

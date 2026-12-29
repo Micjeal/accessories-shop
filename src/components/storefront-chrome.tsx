@@ -4,36 +4,14 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { WishlistMerge } from "@/components/wishlist-button";
 
-/**
- * Hides storefront chrome (header, footer, mobile bottom nav) on /admin/*
- * routes. Admin pages render only their own black sidebar + admin header.
- * Providers stay mounted in the root layout, so cart/auth still work.
- */
-export function StorefrontChrome({
-  header,
-  footer,
-  mobileNav,
-  children,
-}: {
-  header: ReactNode;
-  footer: ReactNode;
-  mobileNav: ReactNode;
-  children: ReactNode;
-}) {
+export function StorefrontTopChrome({ header }: { header: ReactNode }) {
   const pathname = usePathname();
-  const isAdmin = pathname.startsWith("/admin");
+  if (pathname.startsWith("/admin")) return null;
+  return <>{header}<WishlistMerge /></>;
+}
 
-  if (isAdmin) {
-    return <main className="flex flex-1 flex-col">{children}</main>;
-  }
-
-  return (
-    <>
-      {header}
-      <WishlistMerge />
-      <main className="flex flex-1 flex-col pb-20 md:pb-0">{children}</main>
-      {footer}
-      {mobileNav}
-    </>
-  );
+export function StorefrontBottomChrome({ footer, mobileNav }: { footer: ReactNode; mobileNav: ReactNode }) {
+  const pathname = usePathname();
+  if (pathname.startsWith("/admin")) return null;
+  return <>{footer}{mobileNav}</>;
 }
