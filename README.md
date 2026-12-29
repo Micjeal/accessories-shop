@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Accessories Shop
 
-## Getting Started
+Next.js 16 (App Router) + TypeScript + Tailwind v4 + Prisma/PostgreSQL accessories e-commerce app (Uganda, UGX integers).
 
-First, run the development server:
+## Setup
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy env file and set values:
+   ```bash
+   cp .env.example .env
+   ```
+3. Generate Prisma client:
+   ```bash
+   npx prisma generate
+   ```
+4. Apply migrations:
+   ```bash
+   npx prisma migrate deploy
+   ```
+5. Seed baseline data (idempotent):
+   ```bash
+   npx prisma db seed
+   ```
+6. Start dev server:
+   ```bash
+   npm run dev
+   ```
 
+## Environment
+See `.env.example`. Never commit real secrets.
+
+## Tests / Verification
+Run with a dev server on port 3100 when HTTP tests are needed:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npx tsx scripts/test-auth.ts
+npx tsx scripts/test-shop.ts
+npx tsx scripts/test-cart.ts
+npx tsx scripts/test-orders.ts
+npx tsx scripts/test-admin.ts
+npx tsx scripts/test-discounts.ts
+npx tsx scripts/test-reviews.ts
+npx tsx scripts/test-marketing.ts
+npx tsx scripts/test-settings.ts
+npx tsx scripts/test-uploads.ts
+npx tsx scripts/test-payments.ts
+npx tsx scripts/verify-seed.ts
+npx tsc --noEmit
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploy
+- Set production env vars (`DATABASE_URL`, `JWT_SECRET`, `NEXT_PUBLIC_SITE_URL`).
+- Run `npx prisma migrate deploy` and `npx prisma db seed`.
+- Build with `npm run build` and start with `npm run start`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Notes
+- Money is stored as integer UGX.
+- Admin APIs enforce server-side permission checks (`requirePermission`).
+- Baseline counts (seed): users=2, products=12, orders=1, orderItems=2, categories=8, variants=28.

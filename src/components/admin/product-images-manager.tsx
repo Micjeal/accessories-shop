@@ -1,0 +1,80 @@
+"use client";
+import { useState } from "react";
+
+type Img = { id: string; url: string; isPrimary: boolean; sortOrder: number };
+
+export function ProductImagesManager({ productId, initialImages }: { productId: string; initialImages: Img[] }) {
+  const [images, setImages] = useState<Img[]>(initialImages);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(file: File) {
+    setBusy(true); setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const up = await fetch("/api/admin/uploads", { method: "POST", body: fd });
+      const upData: any = await up.json().catch(() => null);
+      if (!up.ok) throw new Error(upData?.error || "Upload failed.");
+      const add = await fetch(`/api/admin/products/${productId}/images`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: upData.url, isPrimary: images.length === 0 }) });
+      const addData: any = await add.json().catch(() => null);
+      if (!add.ok) throw new Error(addData?.error || "Could not save image.");
+      setImages((prev) => [...prev, addData.image].sort((a,b)=>Number(b.isPrimary)-Number(a.isPrimary)||a.sortOrder-b.sortOrder));
+    } catch (e: any) { setError(e.message || "Upload failed."); } finally { setBusy(false); }
+  }
+
+  async function setPrimary(imageId: string) {
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch(`/api/admin/products/${productId}/images/${imageId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPrimary: true }) });
+      const data: any = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not update image.");
+      setImages((prev) => prev.map((img) => ({ ...img, isPrimary: img.id === imageId })));
+    } catch (e: any) { setError(e.message || "Failed."); } finally { setBusy(false); }
+  }
+
+  async function remove(imageId: string) {
+    if (!confirm("Remove this image?")) return;
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch(`/api/admin/products/${productId}/images/${imageId}`, { method: "DELETE" });
+      const data: any = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not delete image.");
+      setImages((prev) => prev.filter((img) => img.id !== imageId));
+    } catch (e: any) { setError(e.message || "Failed."); } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="mt-6 rounded-2xl border border-[#e7e1d8] bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold text-[#0A0A0A]">Product images</h2>
+          <p className="mt-1 text-xs text-stone-500">JPG/PNG/WEBP, max 5MB. First/primary image is used as main.</p>
+        </div>
+        <label className={`inline-flex h-10 cursor-pointer items-center rounded-full bg-[#0A0A0A] px-4 text-sm font-medium text-white ${busy ? "opacity-60" : ""}`}>
+          {busy ? "Working..." : "Upload image"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.currentTarget.value = ""; }} />
+        </label>
+      </div>
+      {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+      {images.length === 0 ? (
+        <p className="mt-4 text-sm text-stone-500">No gallery images yet. The product image URL is still used as fallback.</p>
+      ) : (
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {images.map((img) => (
+            <div key={img.id} className="overflow-hidden rounded-xl border border-[#e7e1d8] bg-[#FAF7F2]">
+              <div className="aspect-square bg-[#efe9df]"><img src={img.url} alt="Product" className="h-full w-full object-cover" /></div>
+              <div className="space-y-2 p-2">
+                <p className="truncate text-[11px] text-stone-500">{img.isPrimary ? "Primary" : `Order ${img.sortOrder}`}</p>
+                <div className="flex gap-2">
+                  {!img.isPrimary ? <button type="button" disabled={busy} onClick={() => void setPrimary(img.id)} className="text-[11px] font-medium text-[#8a6722] underline">Make primary</button> : null}
+                  <button type="button" disabled={busy} onClick={() => void remove(img.id)} className="text-[11px] font-medium text-red-700 underline">Remove</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
