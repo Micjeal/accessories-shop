@@ -19,6 +19,8 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
+// Full backup/restore table list (all Prisma models). FK-safe insert order.
+// Required prefix: roles, permissions, rolePermissions, users, categories, products, variants, settings, then rest.
 const TABLES_IN_ORDER = [
   "role",
   "permission",
@@ -27,11 +29,11 @@ const TABLES_IN_ORDER = [
   "category",
   "product",
   "productVariant",
+  "storeSettings",
   "productImage",
   "discount",
   "banner",
   "newsletterSubscriber",
-  "storeSettings",
   "address",
   "wishlist",
   "order",
@@ -102,6 +104,10 @@ async function main() {
     if (dryRun) {
       if (beforeTotal > 0 && !args.force) {
         console.log("\nNOTE: target DB is not empty. --apply would be REFUSED without --force.");
+      }
+      console.log("\nDry-run plan (would insert per table, in FK order):");
+      for (const t of TABLES_IN_ORDER) {
+        console.log(`  - ${t}: ${backupCounts[t] ?? 0}`);
       }
       console.log("\nDry-run only. No data was written.");
       console.log("To apply: npx tsx scripts/restore-backup.ts --file <backup.json> --apply" + (beforeTotal > 0 ? " --force" : ""));
