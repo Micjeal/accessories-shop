@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useCart } from "@/lib/cart";
 
 export function LogoutButton({ variant = "light" }: { variant?: "light" | "dark" }) {
   const router = useRouter();
+  const { clearCart } = useCart();
   const [pending, setPending] = useState(false);
 
   async function handleLogout() {
@@ -14,6 +16,8 @@ export function LogoutButton({ variant = "light" }: { variant?: "light" | "dark"
     } catch {
       // Even on a network error, refresh so the header reflects the real session state.
     } finally {
+      clearCart();
+      try { localStorage.removeItem("accessories-shop:cart:v1"); } catch {}
       setPending(false);
       router.replace("/");
       router.refresh();

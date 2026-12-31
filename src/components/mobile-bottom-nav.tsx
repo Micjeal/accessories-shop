@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useCart } from "@/lib/cart";
 
 function NavIcon({ name, active }: { name: "home" | "search" | "cart" | "account"; active: boolean }) {
@@ -37,15 +38,27 @@ function NavIcon({ name, active }: { name: "home" | "search" | "cart" | "account
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { totalItems } = useCart();
+  const [authed, setAuthed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => { if (!cancelled) setAuthed(r.ok); })
+      .catch(() => { if (!cancelled) setAuthed(false); });
+    return () => { cancelled = true; };
+  }, [pathname]);
 
   // Hide on admin pages (admin has its own shell).
   if (pathname.startsWith("/admin")) return null;
 
+  const accountHref = authed ? "/account/orders" : "/login";
+  const accountLabel = authed ? "Account" : "Sign in";
+
   const items = [
     { href: "/", label: "Home", icon: "home" as const, active: pathname === "/" },
-    { href: "/search", label: "Shop", icon: "search" as const, active: pathname === "/search" || pathname.startsWith("/category/") || pathname.startsWith("/product/") },
+    { href: "/search", label: "Browse", icon: "search" as const, active: pathname === "/search" || pathname.startsWith("/category/") || pathname.startsWith("/product/") },
     { href: "/cart", label: "Cart", icon: "cart" as const, active: pathname === "/cart" || pathname === "/checkout", badge: totalItems },
-    { href: "/account/orders", label: "Account", icon: "account" as const, active: pathname.startsWith("/account") || pathname === "/login" || pathname === "/register" },
+    { href: accountHref, label: accountLabel, icon: "account" as const, active: pathname.startsWith("/account") || pathname === "/login" || pathname === "/register" },
   ];
 
   return (
