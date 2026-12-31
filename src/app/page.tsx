@@ -6,6 +6,7 @@ import { ProductImage } from "@/components/product-image";
 import { isPlaceholderImageUrl } from "@/lib/format";
 import { getReviewSummaries } from "@/lib/reviews";
 import { isBannerActiveNow } from "@/lib/marketing";
+import { getCurrentUser } from "@/lib/auth";
 
 // Always render fresh product/category data at request time.
 export const instant = false;
@@ -19,6 +20,8 @@ const trustItems = [
 
 export default async function HomePage() {
   await connection();
+  const user = await getCurrentUser();
+  const isLoggedIn = Boolean(user);
 
   const [categories, productsRaw, banners] = await Promise.all([
     prisma.category.findMany({
@@ -59,6 +62,25 @@ export default async function HomePage() {
 
   return (
     <div className="bg-[#FAF7F2]">
+      {isLoggedIn ? (
+        <section className="mx-auto max-w-6xl px-4 pb-2 pt-6 sm:px-6 sm:pt-8">
+          <div className="flex flex-col gap-4 rounded-[1.5rem] border border-[#e7e1d8] bg-white px-5 py-5 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:px-6">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8a6722]">Shop</p>
+              <h1 className="mt-2 font-serif text-3xl tracking-tight text-[#0A0A0A] sm:text-4xl">Find your next accessory</h1>
+              <p className="mt-2 text-sm text-stone-600">Browse categories, discover new arrivals, and shop what you love.</p>
+            </div>
+            <form action="/search" method="get" className="w-full sm:w-auto">
+              <label htmlFor="shop-search" className="sr-only">Search products</label>
+              <div className="relative">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                <input id="shop-search" name="q" type="search" placeholder="Search products..." className="h-11 w-full rounded-full border border-[#ddd5c9] bg-[#FAF7F2] pl-9 pr-4 text-sm text-[#0A0A0A] placeholder:text-stone-400 outline-none transition focus:border-[#C9A24B] focus:ring-2 focus:ring-[#C9A24B]/15 sm:w-[280px]" />
+              </div>
+            </form>
+          </div>
+        </section>
+      ) : (
+        <>
       <section className="mx-auto max-w-6xl px-4 pb-10 pt-6 sm:px-6 sm:pb-14 sm:pt-10">
         <div className="grid gap-6 overflow-hidden rounded-[2rem] border border-[#e7e1d8] bg-[#F3EDE3] shadow-[0_20px_70px_rgba(10,10,10,0.06)] lg:grid-cols-[1.05fr_0.95fr] lg:gap-0">
           <div className="flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
@@ -166,6 +188,9 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+
+        </>
+      )}
 
       <section id="categories" className="mx-auto max-w-6xl scroll-mt-28 px-4 py-14 sm:px-6 sm:py-18">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

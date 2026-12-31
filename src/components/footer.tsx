@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getStoreSettings } from "@/lib/settings";
+import { getCurrentUser } from "@/lib/auth";
 import { NewsletterForm } from "@/components/newsletter-form";
 
 const shopLinks = [
@@ -17,7 +18,11 @@ const helpLinks = [
 ];
 
 export async function Footer() {
-  const settings = await getStoreSettings().catch(() => null);
+  const [settings, user] = await Promise.all([
+    getStoreSettings().catch(() => null),
+    getCurrentUser().catch(() => null),
+  ]);
+  if (user) return null;
   const storeName = settings?.storeName || "Accessories Shop";
   const tagline = settings?.tagline || "Everyday accessories for Kampala life.";
   const socials = [

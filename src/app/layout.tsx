@@ -60,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <StorefrontBottomChrome
               footer={<Suspense fallback={<footer className="border-t border-[#e7e1d8] bg-[#F5F0E8]"><div className="mx-auto max-w-6xl px-4 py-10 text-sm text-stone-500">Loading...</div></footer>}><Footer /></Suspense>}
               mobileNav={<MobileBottomNav />}
+
             />
           </Suspense>
         </CartProvider>

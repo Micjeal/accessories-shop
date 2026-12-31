@@ -7,6 +7,7 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
   const [images, setImages] = useState<Img[]>([...initialImages].sort((a,b)=>Number(b.isPrimary)-Number(a.isPrimary)||a.sortOrder-b.sortOrder));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   async function upload(file: File) {
     setBusy(true); setError(null);
@@ -62,17 +63,33 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
     } catch (e: any) { setError(e.message || "Failed."); } finally { setBusy(false); }
   }
 
+  function onDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragging(false);
+    const f = e.dataTransfer.files?.[0];
+    if (f) void upload(f);
+  }
+
   return (
     <section className="mt-6 rounded-2xl border border-[#e7e1d8] bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-[#0A0A0A]">Product images</h2>
-          <p className="mt-1 text-xs text-stone-500">JPG/PNG/WEBP, max 5MB. First/primary image is used as main. Use Up/Down to reorder.</p>
+          <p className="mt-1 text-xs text-stone-500">JPG/PNG/WEBP, max 5MB. Drag and drop or click to upload. Use Up/Down to reorder.</p>
         </div>
         <label className={`inline-flex h-10 cursor-pointer items-center rounded-full bg-[#0A0A0A] px-4 text-sm font-medium text-white ${busy ? "opacity-60" : ""}`}>
           {busy ? "Working..." : "Upload image"}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.currentTarget.value = ""; }} />
         </label>
+      </div>
+      <div
+        onDragEnter={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={(e) => { e.preventDefault(); if (e.currentTarget === e.target) setDragging(false); }}
+        onDrop={onDrop}
+        className={`mt-4 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition ${dragging ? "border-[#C9A24B] bg-[#fbf6ea] text-[#6f5218]" : "border-[#ddd5c9] bg-[#FAF7F2] text-stone-500"}`}
+      >
+        {busy ? "Uploading..." : "Drag & drop an image here, or use the Upload image button."}
       </div>
       {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
       {images.length === 0 ? (

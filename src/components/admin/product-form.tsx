@@ -353,7 +353,7 @@ export function ProductForm({
 
           <div className="sm:col-span-2">
             <label className={labelClass} htmlFor="product-image">
-              Image URL (optional)
+              Product image (optional)
             </label>
             <div className="mt-1.5 flex items-start gap-3">
               <ProductImage
@@ -363,17 +363,31 @@ export function ProductForm({
                 className="h-16 w-16 shrink-0 rounded-xl border border-[#e7e1d8]"
               />
               <div className="min-w-0 flex-1">
-                <input
-                  id="product-image"
-                  name="imageUrl"
-                  className={inputClass}
-                  value={imageUrl}
-                  onChange={(event) => setImageUrl(event.target.value)}
-                  placeholder="Paste image URL"
-                  disabled={busy}
-                />
+                <div
+                  onDragOver={(e) => { e.preventDefault(); }}
+                  onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) void uploadImageInline(f); }}
+                  className="rounded-xl border-2 border-dashed border-[#ddd5c9] bg-[#FAF7F2] p-3"
+                >
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className={`inline-flex h-9 cursor-pointer items-center rounded-full border border-[#d8d0c2] bg-white px-4 text-xs font-medium text-stone-700 hover:border-[#b9ad98] ${busy || uploadingImage ? "opacity-60" : ""}`}>
+                      {uploadingImage ? "Uploading..." : "Upload image"}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy || uploadingImage}
+                        onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadImageInline(f); e.currentTarget.value = ""; }} />
+                    </label>
+                    <span className="text-xs text-stone-500">Drag & drop an image here, or paste a URL below.</span>
+                  </div>
+                  <input
+                    id="product-image"
+                    name="imageUrl"
+                    className={`${inputClass} mt-3`}
+                    value={imageUrl}
+                    onChange={(event) => setImageUrl(event.target.value)}
+                    placeholder="Paste image URL (or upload above)"
+                    disabled={busy}
+                  />
+                </div>
                 <p className="mt-1.5 text-xs leading-5 text-stone-500">
-                  Paste image URL — a designed fallback preview shows until a real photo is added.
+                  JPG/PNG/WEBP, max 5MB. Uploaded image fills the URL automatically.
                 </p>
               </div>
             </div>

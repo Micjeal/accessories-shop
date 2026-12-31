@@ -73,12 +73,19 @@ export default async function AccountOrdersPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-      <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8a6722]">My account</p>
-        <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#0A0A0A] sm:text-5xl">My orders</h1>
-        <p className="mt-3 text-sm leading-6 text-stone-600">
-          Orders placed while signed in as <span className="font-medium text-[#0A0A0A]">{user.email}</span>. Only your own orders are shown here.
-        </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8a6722]">My account</p>
+          <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#0A0A0A] sm:text-5xl">My orders</h1>
+          <p className="mt-3 text-sm leading-6 text-stone-600">
+            Orders placed while signed in as <span className="font-medium text-[#0A0A0A]">{user.email}</span>.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/account/profile" className="inline-flex h-10 items-center rounded-full border border-[#d8d0c2] bg-white px-4 text-sm font-medium text-stone-700 hover:border-[#b9ad98]">Profile</Link>
+          <Link href="/account/addresses" className="inline-flex h-10 items-center rounded-full border border-[#d8d0c2] bg-white px-4 text-sm font-medium text-stone-700 hover:border-[#b9ad98]">Addresses</Link>
+          <Link href="/account/wishlist" className="inline-flex h-10 items-center rounded-full border border-[#d8d0c2] bg-white px-4 text-sm font-medium text-stone-700 hover:border-[#b9ad98]">Wishlist</Link>
+        </div>
       </header>
 
       {orders.length === 0 ? (

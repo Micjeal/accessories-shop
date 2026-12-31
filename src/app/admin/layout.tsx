@@ -115,19 +115,19 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       pendingOrdersCount={pendingOrdersCount}
     >
       <header className="border-b border-[#e7e1d8] bg-[#F6F3EE]/90 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
             <p className="font-serif text-3xl tracking-tight text-[#0A0A0A] sm:text-[2rem]">{getGreeting(user.name)}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
               <p className="text-sm text-stone-600">Here&apos;s what&apos;s happening with your store today.</p>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#e7e1d8] bg-white px-3 py-1 text-xs text-stone-600 shadow-sm">
+              <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e7e1d8] bg-white px-3 py-1 text-xs text-stone-600 shadow-sm">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 text-[#8a6722]" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
                 {formatToday()}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:shrink-0 lg:justify-end">
             <form action="/admin/products" method="get" className="w-full sm:w-auto">
               <label htmlFor="admin-header-search" className="sr-only">Search orders, products</label>
               <div className="relative">

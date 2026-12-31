@@ -10,8 +10,8 @@ export function StorefrontTopChrome({ header }: { header: ReactNode }) {
   return <>{header}<WishlistMerge /></>;
 }
 
-export function StorefrontBottomChrome({ footer, mobileNav }: { footer: ReactNode; mobileNav: ReactNode }) {
+export function StorefrontBottomChrome({ footer, mobileNav, showFooter = true }: { footer: ReactNode; mobileNav: ReactNode; showFooter?: boolean }) {
   const pathname = usePathname();
   if (pathname.startsWith("/admin")) return null;
-  return <>{footer}{mobileNav}</>;
+  return <>{showFooter ? footer : null}{mobileNav}</>;
 }
