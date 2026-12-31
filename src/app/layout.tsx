@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { getStoreSettings } from "@/lib/settings";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Inter, Playfair_Display, Cormorant_Garamond } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { Header, HeaderFallback } from "@/components/header";
@@ -8,6 +8,8 @@ import { Footer } from "@/components/footer";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { StorefrontTopChrome, StorefrontBottomChrome } from "@/components/storefront-chrome";
 import { CartProvider } from "@/lib/cart";
+import { WishlistProvider } from "@/components/wishlist-button";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -19,10 +21,36 @@ const playfair = Playfair_Display({
   subsets: ["latin"],
 });
 
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+});
+
+export const viewport: Viewport = {
+  themeColor: "#0D0C0A",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const fallback: Metadata = {
     title: "Accessories Shop | Uganda",
     description: "Accessories shop in Uganda - bags, watches, phone accessories, jewelry and more.",
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: "Accessories Shop",
+    },
+    icons: {
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
   };
   try {
     const settings = await getStoreSettings();
@@ -31,6 +59,19 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title,
       description,
+      manifest: "/manifest.webmanifest",
+      appleWebApp: {
+        capable: true,
+        statusBarStyle: "default",
+        title: settings.storeName || "Accessories Shop",
+      },
+      icons: {
+        icon: [
+          { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+          { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+        ],
+        apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+      },
       openGraph: {
         title,
         description,
@@ -48,10 +89,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${playfair.variable} h-full antialiased`}
+      className={`${inter.variable} ${playfair.variable} ${cormorant.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="flex min-h-full flex-col bg-[#FAF7F2] text-[#1a1612]">
         <CartProvider>
+          <WishlistProvider>
           <Suspense fallback={null}>
             <StorefrontTopChrome header={<Suspense fallback={<HeaderFallback />}><Header /></Suspense>} />
           </Suspense>
@@ -63,7 +105,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
             />
           </Suspense>
+          </WishlistProvider>
         </CartProvider>
+        <ServiceWorkerRegister />
       </body>
     </html>
   );
