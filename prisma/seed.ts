@@ -73,49 +73,49 @@ const CATEGORIES: {
     name: "Bags & Backpacks",
     slug: "bags",
     description: "Totes, handbags, backpacks and crossbody bags.",
-    imageUrl: "https://placehold.co/800x600?text=Bags",
+    imageUrl: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1200&h=900&fit=crop&auto=format&q=80",
   },
   {
     name: "Phone Accessories",
     slug: "phone-accessories",
     description: "Cases, chargers, cables and power banks.",
-    imageUrl: "https://placehold.co/800x600?text=Phone+Accessories",
+    imageUrl: "https://images.unsplash.com/photo-1601593346740-925612772716?w=1200&h=900&fit=crop&auto=format&q=80",
   },
   {
     name: "Watches",
     slug: "watches",
     description: "Classic, sport and smart watches.",
-    imageUrl: "https://placehold.co/800x600?text=Watches",
+    imageUrl: "https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=1200&h=900&fit=crop&auto=format&q=80",
   },
   {
     name: "Jewelry",
     slug: "jewelry",
     description: "Necklaces, bracelets, rings and earrings.",
-    imageUrl: "https://placehold.co/800x600?text=Jewelry",
+    imageUrl: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1200&h=900&fit=crop&auto=format&q=80",
   },
   {
     name: "Audio & Headphones",
     slug: "audio",
     description: "Earbuds, headphones and speakers.",
-    imageUrl: "https://placehold.co/800x600?text=Audio",
+    imageUrl: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1200&h=900&fit=crop&auto=format&q=80",
   },
   {
     name: "Sunglasses",
     slug: "sunglasses",
     description: "Everyday and designer-style shades.",
-    imageUrl: "https://placehold.co/800x600?text=Sunglasses",
+    imageUrl: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=1200&h=900&fit=crop&auto=format&q=80",
   },
   {
     name: "Wallets & Belts",
     slug: "wallets-belts",
     description: "Leather wallets, card holders and belts.",
-    imageUrl: "https://placehold.co/800x600?text=Wallets+and+Belts",
+    imageUrl: "https://images.unsplash.com/photo-1627123424574-724758594e93?w=1200&h=900&fit=crop&auto=format&q=80",
   },
   {
     name: "Chargers & Cables",
     slug: "chargers",
     description: "Fast chargers, USB-C cables and adapters.",
-    imageUrl: "https://placehold.co/800x600?text=Chargers+and+Cables",
+    imageUrl: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=1200&h=900&fit=crop&auto=format&q=80",
   },
 ];
 
@@ -481,7 +481,8 @@ async function main() {
       const category = await prisma.category.findUniqueOrThrow({
         where: { slug: product.categorySlug },
       });
-      const imageUrl = `https://placehold.co/600x600?text=${encodeURIComponent(product.name)}`;
+      const imageUrlBySlug: Record<string, string> = {"classic-leather-watch":"https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=1200&h=1200&fit=crop&auto=format&q=80","minimalist-steel-watch":"https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?w=1200&h=1200&fit=crop&auto=format&q=80","retro-round-sunglasses":"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=1200&h=1200&fit=crop&auto=format&q=80","urban-laptop-backpack":"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1200&h=1200&fit=crop&auto=format&q=80","canvas-everyday-tote":"https://images.unsplash.com/photo-1544816155-12df9643f363?w=1200&h=1200&fit=crop&auto=format&q=80","slim-bifold-wallet":"https://images.unsplash.com/photo-1627123424574-724758594e93?w=1200&h=1200&fit=crop&auto=format&q=80","beaded-statement-necklace":"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1200&h=1200&fit=crop&auto=format&q=80","shockproof-phone-case":"https://images.unsplash.com/photo-1601593346740-925612772716?w=1200&h=1200&fit=crop&auto=format&q=80","tempered-glass-screen-protector":"https://images.unsplash.com/photo-1512054502232-10a0a035d672?w=1200&h=1200&fit=crop&auto=format&q=80","20w-fast-charger":"https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=1200&h=1200&fit=crop&auto=format&q=80","wireless-bluetooth-earbuds":"https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=1200&h=1200&fit=crop&auto=format&q=80","over-ear-studio-headphones":"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=1200&h=1200&fit=crop&auto=format&q=80"};
+    const imageUrl = imageUrlBySlug[product.slug] ?? `https://placehold.co/600x600?text=${encodeURIComponent(product.name)}`;
       const data = {
         name: product.name,
         description: product.description,

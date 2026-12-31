@@ -51,7 +51,7 @@ export function MobileBottomNav() {
   // Hide on admin pages (admin has its own shell).
   if (pathname.startsWith("/admin")) return null;
 
-  const accountHref = authed ? "/account/orders" : "/login";
+  const accountHref = authed ? "/account/profile" : "/login";
   const accountLabel = authed ? "Account" : "Sign in";
 
   const items = [
