@@ -1,7 +1,8 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { formatUGX } from "@/lib/format";
 import { ProductImage } from "@/components/product-image";
 import { WishlistButton } from "@/components/wishlist-button";
+import { QuickAddButton } from "@/components/quick-add-button";
 
 export type ProductCardData = {
   id: string;
@@ -15,12 +16,17 @@ export type ProductCardData = {
     slug: string;
   };
   variants: {
+    id?: string;
+    color?: string;
+    size?: string;
+    price?: number;
     stock: number;
   }[];
   reviewSummary?: { average: number; count: number } | null;
 };
 
 export function ProductCard({ product }: { product: ProductCardData }) {
+  const inStockVariant = product.variants.find((variant) => variant.stock > 0) ?? product.variants[0];
   const isOutOfStock = !product.variants.some((variant) => variant.stock > 0);
 
   return (
@@ -38,42 +44,54 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             isOutOfStock ? "opacity-65 grayscale" : ""
           }`}
         />
-        <div className="absolute right-3 top-3 z-10">
+        <div className="absolute right-2 top-2 z-10 scale-90 sm:scale-100">
           <WishlistButton productId={product.id} />
         </div>
-        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
+        <div className="absolute left-2 top-2 flex flex-wrap gap-2">
           {isOutOfStock ? (
-            <span className="rounded-full bg-[#0A0A0A]/88 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
+            <span className="rounded-full bg-[#0A0A0A]/88 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white">
               Out of stock
             </span>
           ) : product.isFeatured ? (
-            <span className="rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0A0A0A] shadow-sm">
+            <span className="rounded-full bg-white/92 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#0A0A0A] shadow-sm">
               Best seller
             </span>
           ) : null}
         </div>
       </div>
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">
           {product.category.name}
         </p>
-        <h3 className="mt-2 line-clamp-2 font-serif text-lg leading-snug text-[#0A0A0A] sm:text-[1.15rem]">
+        <h3 className="mt-1.5 line-clamp-2 font-serif text-[15px] leading-snug text-[#0A0A0A] sm:text-base">
           {product.name}
         </h3>
         {product.reviewSummary && product.reviewSummary.count > 0 ? (
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-stone-600">
+          <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-stone-600">
             <span aria-hidden="true" className="text-[#C9A24B]">{"★".repeat(Math.round(product.reviewSummary.average))}{"☆".repeat(5 - Math.round(product.reviewSummary.average))}</span>
             <span className="sr-only">Rated {product.reviewSummary.average.toFixed(1)} out of 5</span>
             <span>{product.reviewSummary.average.toFixed(1)} ({product.reviewSummary.count})</span>
           </div>
         ) : null}
-        <div className="mt-auto flex items-end justify-between gap-3 pt-4">
-          <p className="text-sm font-semibold tracking-wide text-[#8a6722] sm:text-base">
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+          <p className="text-[13px] font-semibold tracking-wide text-[#8a6722] sm:text-sm">
             {formatUGX(product.price)}
           </p>
-          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone-400 transition-colors group-hover:text-[#0A0A0A]">
-            View
-          </span>
+          {inStockVariant?.id ? (
+            <QuickAddButton
+              variantId={inStockVariant.id}
+              productId={product.id}
+              productName={product.name}
+              variantLabel={`${inStockVariant.color ?? "Default"} / ${inStockVariant.size ?? "Standard"}`}
+              price={inStockVariant.price ?? product.price}
+              imageUrl={product.imageUrl ?? ""}
+              disabled={isOutOfStock}
+            />
+          ) : (
+            <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-stone-400 transition-colors group-hover:text-[#0A0A0A]">
+              View
+            </span>
+          )}
         </div>
       </div>
     </Link>

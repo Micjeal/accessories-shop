@@ -31,6 +31,7 @@ export default async function HomePage() {
     prisma.product.findMany({
       where: { isActive: true },
       orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      take: 24,
       select: {
         id: true,
         name: true,
@@ -39,7 +40,7 @@ export default async function HomePage() {
         imageUrl: true,
         isFeatured: true,
         category: { select: { name: true, slug: true } },
-        variants: { select: { stock: true } },
+        variants: { select: { id: true, color: true, size: true, price: true, stock: true } },
       },
     }),
     prisma.banner.findMany({

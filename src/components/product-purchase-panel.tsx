@@ -19,6 +19,7 @@ type ProductPurchasePanelProps = {
   imageUrl: string;
   basePrice: number;
   variants: PurchaseVariant[];
+  onColorChange?: (color: string | null) => void;
 };
 
 function unique(values: string[]): string[] {
@@ -31,6 +32,7 @@ export function ProductPurchasePanel({
   imageUrl,
   basePrice,
   variants,
+  onColorChange,
 }: ProductPurchasePanelProps) {
   const { addItem } = useCart();
   const colors = useMemo(() => unique(variants.map((variant) => variant.color)), [variants]);
@@ -45,6 +47,10 @@ export function ProductPurchasePanel({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    onColorChange?.(selectedColor);
+  }, [selectedColor, onColorChange]);
 
   useEffect(() => {
     return () => {

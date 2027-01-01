@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,9 +36,41 @@ function Stars({ rating, className = "" }: { rating: number; className?: string 
   const rounded = Math.round(rating);
   return (
     <span className={className} aria-label={`${rating} out of 5 stars`}>
-      <span aria-hidden="true" className="text-[#C9A24B]">{"★".repeat(rounded)}</span>
-      <span aria-hidden="true" className="text-stone-300">{"★".repeat(5 - rounded)}</span>
+      <span aria-hidden="true" className="text-[#C9A24B]">{"?".repeat(rounded)}</span>
+      <span aria-hidden="true" className="text-stone-300">{"?".repeat(5 - rounded)}</span>
     </span>
+  );
+}
+
+function StarPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const active = hover ?? value;
+  const labels = ["Terrible", "Poor", "Okay", "Good", "Excellent"];
+  return (
+    <div className="mt-1.5">
+      <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={`${n} star${n === 1 ? "" : "s"}`}
+            onMouseEnter={() => setHover(n)}
+            onMouseLeave={() => setHover(null)}
+            onFocus={() => setHover(n)}
+            onBlur={() => setHover(null)}
+            onClick={() => onChange(n)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg transition hover:bg-[#FAF7F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24B]/40"
+          >
+            <svg viewBox="0 0 24 24" className={`h-7 w-7 transition ${n <= active ? "text-[#C9A24B]" : "text-stone-300"}`} fill={n <= active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M12 3.8l2.95 5.98 6.6.96-4.78 4.66 1.13 6.58L12 18.87 6.1 21.98l1.13-6.58L2.45 10.74l6.6-.96L12 3.8Z" />
+            </svg>
+          </button>
+        ))}
+        <span className="ml-2 text-sm text-stone-600">{value} / 5 <span className="text-stone-400">�</span> {labels[value - 1]}</span>
+      </div>
+    </div>
   );
 }
 
@@ -185,10 +217,8 @@ export function ProductReviews({ productId, productSlug, averageRating, approved
               {error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}
               {notice ? <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</div> : null}
               <div>
-                <label htmlFor="review-rating" className="block text-sm font-medium text-stone-800">Rating</label>
-                <select id="review-rating" value={rating} onChange={(e) => setRating(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-[#d8d0c2] bg-white px-3 text-sm text-[#0A0A0A] outline-none focus:border-[#C9A24B] focus:ring-2 focus:ring-[#C9A24B]/15">
-                  {[5,4,3,2,1].map((n) => <option key={n} value={n}>{n} star{n === 1 ? "" : "s"}</option>)}
-                </select>
+                <p className="block text-sm font-medium text-stone-800">Rating</p>
+                <StarPicker value={Number(rating)} onChange={(n) => setRating(String(n))} />
               </div>
               <div>
                 <label htmlFor="review-title" className="block text-sm font-medium text-stone-800">Title <span className="font-normal text-stone-500">(optional)</span></label>
@@ -197,7 +227,7 @@ export function ProductReviews({ productId, productSlug, averageRating, approved
               <div>
                 <label htmlFor="review-comment" className="block text-sm font-medium text-stone-800">Review</label>
                 <textarea id="review-comment" value={comment} onChange={(e) => setComment(e.target.value)} minLength={10} maxLength={1000} required rows={5} className="mt-1.5 w-full rounded-xl border border-[#d8d0c2] bg-white px-3 py-2.5 text-sm text-[#0A0A0A] outline-none focus:border-[#C9A24B] focus:ring-2 focus:ring-[#C9A24B]/15" placeholder="What did you like? Fit, quality, delivery..." />
-                <p className="mt-1 text-xs text-stone-500">10–1000 characters. Reviews are moderated before appearing publicly.</p>
+                <p className="mt-1 text-xs text-stone-500">10-1000 characters. Reviews are moderated before appearing publicly.</p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <button type="submit" disabled={pending} className="inline-flex h-11 items-center justify-center rounded-full bg-[#0A0A0A] px-5 text-sm font-semibold text-white hover:bg-[#2a2520] disabled:bg-stone-300">
@@ -214,3 +244,4 @@ export function ProductReviews({ productId, productSlug, averageRating, approved
     </section>
   );
 }
+

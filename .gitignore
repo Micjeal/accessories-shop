@@ -47,3 +47,6 @@ next-env.d.ts
 /backups/
 _tmp_*
 
+
+# generated seed sql
+seed-sql/

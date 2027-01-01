@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 
 export type StoreSettingsData = {
@@ -96,6 +97,9 @@ export function computeDeliveryFee(settings: Pick<StoreSettingsData, "deliveryFe
 }
 
 export async function getStoreSettings(): Promise<StoreSettingsData> {
+  "use cache";
+  cacheTag("store-settings");
+  cacheLife("minutes");
   try {
     const row = await prisma.storeSettings.findUnique({ where: { id: "default" } });
     if (!row) return DEFAULTS;

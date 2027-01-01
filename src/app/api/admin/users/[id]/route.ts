@@ -37,8 +37,16 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       isActiveInput = body.isActive;
     }
 
-    if (roleIdInput === undefined && roleNameInput === undefined && isActiveInput === undefined) {
-      throw new AdminError("Provide a role or isActive value to update", 400);
+    let passwordInput: string | undefined;
+    if (body.password !== undefined) {
+      if (typeof body.password !== "string" || body.password.length < 8) {
+        throw new AdminError("Password must be at least 8 characters.", 400);
+      }
+      passwordInput = body.password;
+    }
+
+    if (roleIdInput === undefined && roleNameInput === undefined && isActiveInput === undefined && passwordInput === undefined) {
+      throw new AdminError("Provide a role, isActive, or password value to update", 400);
     }
 
     const actorCanManagePrivilegedRoles = hasPermission(actor, "role:manage");
@@ -118,9 +126,13 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           }
         }
 
-        const data: { roleId?: string; isActive?: boolean } = {};
+        const data: { roleId?: string; isActive?: boolean; passwordHash?: string } = {};
         if (roleChanged) data.roleId = newRole.id;
         if (nextIsActive !== target.isActive) data.isActive = nextIsActive;
+        if (passwordInput !== undefined) {
+          const bcrypt = await import("bcryptjs");
+          data.passwordHash = await bcrypt.default.hash(passwordInput, 12);
+        }
 
         if (Object.keys(data).length > 0) {
           await tx.user.update({ where: { id: target.id }, data });
@@ -147,5 +159,47 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     return NextResponse.json({ user: updated });
   } catch (error) {
     return adminErrorResponse(error, "Update user error");
+  }
+}
+
+export async function DELETE(_request: Request, { params }: RouteParams) {
+  try {
+    const actor = await requirePermission("user:delete");
+    const { id } = await params;
+    const actorCanManagePrivilegedRoles = hasPermission(actor, "role:manage");
+
+    const target = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, name: true, isActive: true, role: { select: { id: true, name: true } } },
+    });
+    if (!target) throw new AdminError("User not found", 404);
+
+    if (actor.id === target.id) throw new AdminError("You cannot delete your own account.", 400);
+    if (target.role.name === "SUPER_ADMIN" && !actorCanManagePrivilegedRoles) {
+      throw new AdminError("Only a SUPER_ADMIN can delete a SUPER_ADMIN user.", 403);
+    }
+    if (target.role.name === "SUPER_ADMIN" && target.isActive) {
+      const otherActiveSuperAdmins = await prisma.user.count({
+        where: { id: { not: target.id }, isActive: true, role: { name: "SUPER_ADMIN" } },
+      });
+      if (otherActiveSuperAdmins === 0) {
+        throw new AdminError("You cannot remove the last active SUPER_ADMIN.", 400);
+      }
+    }
+
+    try {
+      await prisma.user.delete({ where: { id: target.id } });
+    } catch (e: any) {
+      // FK references (orders, reviews, etc.) make hard delete unsafe.
+      const code = e?.code;
+      if (code === "P2003") {
+        throw new AdminError("This user has related records (orders/reviews/etc.) and cannot be deleted. Deactivate the account instead.", 409);
+      }
+      throw e;
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return adminErrorResponse(error, "Delete user error");
   }
 }

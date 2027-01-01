@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getStoreSettings } from "@/lib/settings";
-import { LogoutButton } from "@/components/logout-button";
+import { AccountDropdown } from "@/components/account-dropdown";
 import { SearchForm } from "@/components/search-form";
 import { CartLink } from "@/components/cart-link";
 
@@ -127,22 +127,7 @@ export async function Header() {
               Admin
             </Link>
           ) : null}
-          <Link
-            href="/account/orders"
-            className="hidden rounded-full px-3 py-2 text-sm text-stone-600 transition-colors hover:text-[#0A0A0A] lg:inline-flex"
-          >
-            My Orders
-          </Link>
-          <Link
-            href="/account/orders"
-            className="hidden max-w-[10rem] truncate text-sm font-medium text-[#0A0A0A] md:inline"
-            title={user.name}
-          >
-            {user.name}
-          </Link>
-          <div className="hidden sm:block">
-            <LogoutButton />
-          </div>
+          <AccountDropdown name={user.name} email={user.email} />
         </>
       ) : (
         <>

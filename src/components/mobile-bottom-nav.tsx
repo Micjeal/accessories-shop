@@ -37,8 +37,10 @@ function NavIcon({ name, active }: { name: "home" | "search" | "cart" | "account
 
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const { totalItems } = useCart();
+  const { totalItems, hydrated } = useCart();
   const [authed, setAuthed] = useState<boolean | null>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +59,7 @@ export function MobileBottomNav() {
   const items = [
     { href: "/", label: "Home", icon: "home" as const, active: pathname === "/" },
     { href: "/search", label: "Browse", icon: "search" as const, active: pathname === "/search" || pathname.startsWith("/category/") || pathname.startsWith("/product/") },
-    { href: "/cart", label: "Cart", icon: "cart" as const, active: pathname === "/cart" || pathname === "/checkout", badge: totalItems },
+    { href: "/cart", label: "Cart", icon: "cart" as const, active: pathname === "/cart" || pathname === "/checkout", badge: mounted && hydrated ? totalItems : 0 },
     { href: accountHref, label: accountLabel, icon: "account" as const, active: pathname.startsWith("/account") || pathname === "/login" || pathname === "/register" },
   ];
 

@@ -18,6 +18,7 @@ export function LogoutButton({ variant = "light" }: { variant?: "light" | "dark"
     } finally {
       clearCart();
       try { localStorage.removeItem("accessories-shop:cart:v1"); } catch {}
+      try { localStorage.removeItem("wishlist_product_ids"); } catch {}
       setPending(false);
       router.replace("/");
       router.refresh();

@@ -6,8 +6,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getProductImageUrl } from "@/lib/format";
 import { getReviewSummaries, maskReviewerName } from "@/lib/reviews";
-import { ProductImage } from "@/components/product-image";
-import { ProductPurchasePanel } from "@/components/product-purchase-panel";
+import { ProductPurchaseSection } from "@/components/product-purchase-section";
 import { ProductCard } from "@/components/product-card";
 import { ProductReviews } from "@/components/product-reviews";
 import { WishlistButton } from "@/components/wishlist-button";
@@ -155,32 +154,21 @@ export default async function ProductPage({ params }: ProductPageProps) {
       </nav>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
-        <div>
-          <div className="overflow-hidden rounded-[2rem] border border-[#e7e1d8] bg-[#F3EEE7] shadow-[0_10px_40px_rgba(10,10,10,0.05)]">
-            <ProductImage
-              imageUrl={primaryImage}
-              name={product.name}
-              categoryName={product.category.name}
-              className="aspect-[4/5] w-full"
-              imgClassName={isOutOfStock ? "opacity-70 grayscale" : ""}
-              loading="eager"
-            />
-          </div>
-          <div className="mt-4 grid grid-cols-4 gap-3">
-            {(galleryUrls.length > 0 ? galleryUrls : [product.imageUrl]).slice(0, 8).map((url, i) => (
-              <ProductImage
-                key={`${url ?? 'none'}-${i}`}
-                imageUrl={url}
-                name={product.name}
-                categoryName={i === 0 ? product.category.name : undefined}
-                alt={`${product.name} image ${i + 1}`}
-                className={`aspect-square w-full rounded-2xl border ${i === 0 ? "border-[#C9A24B]" : "border-[#e7e1d8]"} ${i === 0 ? "" : "opacity-80"}`}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="lg:py-2">
+        <ProductPurchaseSection
+          productId={product.id}
+          productName={product.name}
+          imageUrl={imageUrl}
+          galleryUrls={galleryUrls.length > 0 ? galleryUrls : [product.imageUrl]}
+          categoryName={product.category.name}
+          basePrice={product.price}
+          variants={product.variants.map((variant) => ({
+            id: variant.id,
+            color: variant.color,
+            size: variant.size,
+            price: variant.price,
+            stock: variant.stock,
+          }))}
+        >
           <div className="flex items-center justify-between gap-3">
             <Link
               href={`/category/${product.category.slug}`}
@@ -197,36 +185,28 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </span>
           ) : null}
           <p className="mt-5 max-w-xl text-base leading-7 text-stone-600">{product.description}</p>
-
-          <ProductPurchasePanel
-            productId={product.id}
-            productName={product.name}
-            imageUrl={imageUrl}
-            basePrice={product.price}
-            variants={product.variants.map((variant) => ({
-              id: variant.id,
-              color: variant.color,
-              size: variant.size,
-              price: variant.price,
-              stock: variant.stock,
-            }))}
-          />
-
-          {details.length > 0 ? (
-            <div className="mt-10 border-t border-[#e7e1d8] pt-8">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-stone-500">Product details</h2>
-              <dl className="mt-4 divide-y divide-[#ece6db] rounded-2xl border border-[#e7e1d8] bg-white">
-                {details.map(([label, value]) => (
-                  <div key={label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 px-4 py-3.5 text-sm sm:px-5">
-                    <dt className="text-stone-500">{label}</dt>
-                    <dd className="text-right font-medium text-[#0A0A0A]">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ) : null}
-        </div>
+        </ProductPurchaseSection>
       </div>
+
+      <div className="mt-8 grid gap-3 rounded-2xl border border-[#e7e1d8] bg-white p-4 text-sm text-stone-600 sm:grid-cols-3">
+        <div><p className="font-medium text-[#0A0A0A]">Delivery</p><p className="mt-1 text-xs leading-5 text-stone-500">Kampala & nationwide delivery available at checkout.</p></div>
+        <div><p className="font-medium text-[#0A0A0A]">Returns</p><p className="mt-1 text-xs leading-5 text-stone-500">Check items on delivery. Contact support for issues.</p></div>
+        <div><p className="font-medium text-[#0A0A0A]">Secure checkout</p><p className="mt-1 text-xs leading-5 text-stone-500">Mobile money / cash on delivery options where available.</p></div>
+      </div>
+
+      {details.length > 0 ? (
+        <div className="mt-10 border-t border-[#e7e1d8] pt-8">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-stone-500">Product details</h2>
+          <dl className="mt-4 divide-y divide-[#ece6db] rounded-2xl border border-[#e7e1d8] bg-white">
+            {details.map(([label, value]) => (
+              <div key={label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 px-4 py-3.5 text-sm sm:px-5">
+                <dt className="text-stone-500">{label}</dt>
+                <dd className="text-right font-medium text-[#0A0A0A]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
 
       <ProductReviews
         productId={product.id}
