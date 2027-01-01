@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getStoreSettings } from "@/lib/settings";
 import { getCurrentUser } from "@/lib/auth";
+import { StoreLogo } from "@/components/store-logo";
 import { NewsletterForm } from "@/components/newsletter-form";
 
 const shopLinks = [
@@ -38,13 +39,7 @@ export async function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div className="lg:col-span-1">
           <Link href="/" className="inline-flex items-center gap-3">
-            {logoUrl ? (
-              <img src={logoUrl} alt={storeName} className="h-9 w-9 rounded-full object-cover ring-1 ring-[#C9A24B]/25 bg-white" />
-            ) : (
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0A0A0A] text-sm font-semibold text-[#C9A24B]">
-                {storeName.slice(0, 1).toUpperCase()}
-              </span>
-            )}
+                        <StoreLogo src={logoUrl} alt={storeName} className="h-9 w-9 rounded-full object-cover ring-1 ring-[#C9A24B]/25 bg-white" fallbackClassName="flex h-9 w-9 items-center justify-center rounded-full bg-[#0A0A0A] text-sm font-semibold text-[#C9A24B]" />
             <span className="font-serif text-xl tracking-tight text-[#0A0A0A]">
               {storeName}
             </span>

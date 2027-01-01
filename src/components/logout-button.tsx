@@ -4,7 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/lib/cart";
 
-export function LogoutButton({ variant = "light" }: { variant?: "light" | "dark" }) {
+export function LogoutButton({
+  variant = "light",
+  className = "",
+}: {
+  variant?: "light" | "dark";
+  className?: string;
+}) {
   const router = useRouter();
   const { clearCart } = useCart();
   const [pending, setPending] = useState(false);
@@ -17,8 +23,12 @@ export function LogoutButton({ variant = "light" }: { variant?: "light" | "dark"
       // Even on a network error, refresh so the header reflects the real session state.
     } finally {
       clearCart();
-      try { localStorage.removeItem("accessories-shop:cart:v1"); } catch {}
-      try { localStorage.removeItem("wishlist_product_ids"); } catch {}
+      try {
+        localStorage.removeItem("accessories-shop:cart:v1");
+      } catch {}
+      try {
+        localStorage.removeItem("wishlist_product_ids");
+      } catch {}
       setPending(false);
       router.replace("/");
       router.refresh();
@@ -35,7 +45,7 @@ export function LogoutButton({ variant = "light" }: { variant?: "light" | "dark"
       type="button"
       onClick={handleLogout}
       disabled={pending}
-      className={`inline-flex h-10 items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors disabled:opacity-60 ${styles}`}
+      className={`inline-flex h-10 items-center justify-center rounded-full border px-4 text-sm font-medium transition-colors disabled:opacity-60 ${styles} ${className}`.trim()}
     >
       {pending ? "Logging out..." : "Logout"}
     </button>

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminNav, type AdminNavItem } from "@/components/admin/admin-nav";
 import { LogoutButton } from "@/components/logout-button";
+import { StoreLogo } from "@/components/store-logo";
 
 type AdminShellProps = {
   items: AdminNavItem[];

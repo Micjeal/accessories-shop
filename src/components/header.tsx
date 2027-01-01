@@ -9,6 +9,7 @@ import { SearchForm } from "@/components/search-form";
 import { CartLink } from "@/components/cart-link";
 import { NavDrawer } from "@/components/nav-drawer";
 import { CategoryStrip } from "@/components/category-strip";
+import { StoreLogo } from "@/components/store-logo";
 
 function dedupeCategories(categories: { name: string; slug: string }[]) {
   const seen = new Set<string>();
@@ -31,13 +32,7 @@ function Brand({ name, tagline, logoUrl }: { name: string; tagline?: string | nu
   const safeTagline = (tagline || "Kampala • Uganda").replace(/���/g, "•");
   return (
     <Link href="/" className="group inline-flex items-center gap-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24B]/40">
-      {logoUrl ? (
-        <img src={logoUrl} alt={name} className="h-10 w-10 rounded-full object-cover ring-1 ring-[#C9A24B]/25 bg-white" />
-      ) : (
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0D0C0A] text-sm font-semibold tracking-[0.08em] text-[#C9A24B] ring-1 ring-[#C9A24B]/30">
-          A
-        </span>
-      )}
+            <StoreLogo src={logoUrl} alt={name} className="h-10 w-10 rounded-full object-cover ring-1 ring-[#C9A24B]/25 bg-white" fallbackClassName="flex h-10 w-10 items-center justify-center rounded-full bg-[#0D0C0A] text-sm font-semibold tracking-[0.08em] text-[#C9A24B] ring-1 ring-[#C9A24B]/30" />
       <span className="leading-none">
         <span className="block font-[family-name:var(--font-cormorant)] text-[1.7rem] font-medium tracking-tight text-[#0D0C0A] sm:text-[2rem]">
           {first}{rest ? <> <span className="text-[#8B7332]">{rest}</span></> : null}

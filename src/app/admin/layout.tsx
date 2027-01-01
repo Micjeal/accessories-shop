@@ -7,6 +7,7 @@ import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AdminForbidden } from "@/components/admin/admin-forbidden";
 import { getStoreSettings } from "@/lib/settings";
+import { StoreLogo } from "@/components/store-logo";
 import type { AdminNavItem } from "@/components/admin/admin-nav";
 import { AdminShell } from "@/components/admin/admin-shell";
 
@@ -128,7 +129,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <img src={logoUrl} alt={storeName} className="h-10 w-10 rounded-full object-cover ring-1 ring-[#d8cdb8] bg-white" />
+              <StoreLogo src={logoUrl} alt={storeName} className="h-10 w-10 rounded-full object-cover ring-1 ring-[#d8cdb8] bg-white" fallbackClassName="flex h-10 w-10 items-center justify-center rounded-full bg-[#0A0A0A] text-xs font-semibold text-[#E7D39A]" />
               <div className="min-w-0">
                 <p className="font-serif text-3xl tracking-tight text-[#0A0A0A] sm:text-[2rem]">{getGreeting(user.name)}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
