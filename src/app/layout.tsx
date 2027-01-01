@@ -91,13 +91,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       className={`${inter.variable} ${playfair.variable} ${cormorant.variable} h-full antialiased`}
     >
-      <body suppressHydrationWarning className="flex min-h-full flex-col bg-[#FAF7F2] text-[#1a1612]">
+      <body suppressHydrationWarning className="flex min-h-full max-w-full flex-col overflow-x-clip bg-[#FAF7F2] text-[#1a1612]">
         <CartProvider>
           <WishlistProvider>
           <Suspense fallback={null}>
             <StorefrontTopChrome header={<Suspense fallback={<HeaderFallback />}><Header /></Suspense>} />
           </Suspense>
-          <main className="flex flex-1 flex-col pb-20 md:pb-0">{children}</main>
+          <main className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip pb-20 md:pb-0">{children}</main>
           <Suspense fallback={null}>
             <StorefrontBottomChrome
               footer={<Suspense fallback={<footer className="border-t border-[#e7e1d8] bg-[#F5F0E8]"><div className="mx-auto max-w-6xl px-4 py-10 text-sm text-stone-500">Loading...</div></footer>}><Footer /></Suspense>}

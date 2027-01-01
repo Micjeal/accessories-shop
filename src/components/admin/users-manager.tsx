@@ -18,23 +18,25 @@ function RoleBadge({ role }: { role: string }) { return <span className={`inline
 function csvEscape(v: string) { return `"${v.replaceAll('"','""')}"`; }
 
 export function UsersManager({
-  initialUsers,
+  users: initialUsers,
   roles,
   currentUserId,
   canCreate,
   canUpdate,
   canDelete,
   canManagePrivilegedRoles,
+  scope = "staff",
 }: {
-  initialUsers: UserRow[];
+  users: UserRow[];
   roles: Role[];
   currentUserId: string;
   canCreate: boolean;
   canUpdate: boolean;
   canDelete: boolean;
   canManagePrivilegedRoles: boolean;
+  scope?: "staff" | "customers";
 }) {
-  const [users, setUsers] = useState<UserRow[]>(initialUsers);
+  const [users, setUsers] = useState<UserRow[]>(initialUsers ?? []);
   const [q, setQ] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -68,7 +70,11 @@ export function UsersManager({
   }
 
   useEffect(() => {
-    function onDoc(e: globalThis.MouseEvent) { if (menuRef.current && !menuRef.current.contains(e.target as Node)) { setMenuOpenId(null); setMenuPos(null); } }
+    function onDoc(e: globalThis.MouseEvent) {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.('[aria-haspopup="menu"]')) return;
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) { setMenuOpenId(null); setMenuPos(null); }
+    }
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") { setMenuOpenId(null); setMenuPos(null); setModal(null); } }
     document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
@@ -201,12 +207,12 @@ export function UsersManager({
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8a6722]">Team &amp; accounts</p>
-          <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#0A0A0A]">Users</h1>
-          <p className="mt-2 text-sm text-stone-600">Manage account roles, access, and status.</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8a6722]">{scope === "customers" ? "Store accounts" : "Team & accounts"}</p>
+          <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#0A0A0A]">{scope === "customers" ? "Customers" : "Staff users"}</h1>
+          <p className="mt-2 text-sm text-stone-600">{scope === "customers" ? "View and manage customer accounts. Customer passwords are not changed from admin." : "Manage staff accounts, roles, access, and status."}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {canCreate ? <button type="button" onClick={()=>{ setForm({name:'',email:'',phone:'',roleId: roles.find(r=>r.name==='CUSTOMER')?.id || roles[0]?.id || '', password:'', isActive:true}); setModal({type:'create'}); }} className="inline-flex h-10 items-center rounded-xl bg-[#C9A24B] px-4 text-sm font-semibold text-[#0A0A0A] hover:bg-[#d8b35a]">+ Add User</button> : null}
+          {canCreate && scope !== "customers" ? <button type="button" onClick={()=>{ setForm({name:'',email:'',phone:'',roleId: roles.find(r=>r.name==='STAFF')?.id || roles.find(r=>r.name!=='CUSTOMER')?.id || roles[0]?.id || '', password:'', isActive:true}); setModal({type:'create'}); }} className="inline-flex h-10 items-center rounded-xl bg-[#C9A24B] px-4 text-sm font-semibold text-[#0A0A0A] hover:bg-[#d8b35a]">+ Add Staff User</button> : null}
           <button type="button" onClick={exportCsv} className="inline-flex h-10 items-center rounded-xl border border-[#d8d0c2] bg-white px-4 text-sm font-medium text-stone-700 hover:border-[#b9ad98]">Export CSV</button>
         </div>
       </header>
@@ -231,6 +237,7 @@ export function UsersManager({
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-stone-500">Search</span>
             <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Name, email, or phone..." className="h-10 w-full rounded-xl border border-[#ddd5c9] px-3 text-sm outline-none focus:border-[#C9A24B] focus:ring-2 focus:ring-[#C9A24B]/15" />
           </label>
+          {scope !== "customers" ? (
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-stone-500">Role</span>
             <select value={roleFilter} onChange={e=>setRoleFilter(e.target.value)} className="h-10 w-full rounded-xl border border-[#ddd5c9] bg-white px-3 text-sm outline-none focus:border-[#C9A24B]">
@@ -238,6 +245,7 @@ export function UsersManager({
               {roles.map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
             </select>
           </label>
+          ) : null}
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-stone-500">Status</span>
             <select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="h-10 w-full rounded-xl border border-[#ddd5c9] bg-white px-3 text-sm outline-none focus:border-[#C9A24B]">
@@ -261,7 +269,7 @@ export function UsersManager({
       {selectedIds.length > 0 && canUpdate ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#d8d0c2] bg-[#FAF7F2] p-3">
           <span className="text-sm font-medium text-[#0A0A0A]">{selectedIds.length} selected</span>
-          <button type="button" onClick={()=>{ setForm({roleId: roles[0]?.id || ''}); setModal({type:'bulkRole'}); }} className="h-9 rounded-lg border border-[#d8d0c2] bg-white px-3 text-xs font-medium text-stone-700">Change role</button>
+{scope !== "customers" ?           <button type="button" onClick={()=>{ setForm({roleId: roles[0]?.id || ''}); setModal({type:'bulkRole'}); }} className="h-9 rounded-lg border border-[#d8d0c2] bg-white px-3 text-xs font-medium text-stone-700">Change role</button> : null}
           <button type="button" onClick={()=>{ if(confirm(`Activate ${selectedIds.length} selected user(s)?`)) void runBulkStatus(true); }} className="h-9 rounded-lg border border-[#d8d0c2] bg-white px-3 text-xs font-medium text-stone-700">Activate</button>
           <button type="button" onClick={()=>{ if(confirm(`Deactivate ${selectedIds.length} selected user(s)? Self/last-super-admin guards still apply.`)) void runBulkStatus(false); }} className="h-9 rounded-lg border border-[#d8d0c2] bg-white px-3 text-xs font-medium text-stone-700">Deactivate</button>
           <button type="button" onClick={()=>setSelected({})} className="ml-auto h-9 px-2 text-xs font-medium text-stone-500 underline">Clear</button>
@@ -282,9 +290,8 @@ export function UsersManager({
                 <p className="mt-0.5 truncate text-sm text-stone-500">{row.email}</p>
                 <p className="mt-1 text-xs text-stone-500">{row.phone || "—"}</p>
               </div>
-              <div className="relative" ref={menuOpenId===row.id ? menuRef : null}>
-                <button type="button" onClick={()=>setMenuOpenId(menuOpenId===row.id?null:row.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#d8d0c2] text-stone-600 hover:bg-[#FAF7F2]" aria-label={`Actions for ${row.name}`} aria-haspopup="menu" aria-expanded={menuOpenId===row.id}>⋮</button>
-                {menuOpenId===row.id ? <ActionMenu row={row} currentUserId={currentUserId} canUpdate={canUpdate} canDelete={canDelete} canManagePrivilegedRoles={canManagePrivilegedRoles} onClose={()=>setMenuOpenId(null)} onView={()=>{setModal({type:'details',user:row}); setMenuOpenId(null);}} onRole={()=>{setForm({roleId:row.role.id}); setModal({type:'role',user:row}); setMenuOpenId(null);}} onToggle={()=>void toggleStatus(row)} onPassword={()=>{setForm({password:''}); setModal({type:'password',user:row}); setMenuOpenId(null);}} onDelete={()=>{setModal({type:'delete',user:row}); setMenuOpenId(null);}} /> : null}
+              <div className="relative">
+                <button type="button" onClick={(e)=>openMenu(e, row.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#d8d0c2] text-stone-600 transition hover:bg-[#FAF7F2]" aria-label={`Actions for ${row.name}`} aria-haspopup="menu" aria-expanded={menuOpenId===row.id}>⋮</button>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -333,9 +340,8 @@ export function UsersManager({
                   <td className="px-5 py-4"><StatusBadge active={row.isActive} /></td>
                   <td className="whitespace-nowrap px-5 py-4 text-xs text-stone-500">{formatAdminDateTime(new Date(row.createdAt))}</td>
                   <td className="px-5 py-4 text-right">
-                    <div className="relative inline-block text-left" ref={menuOpenId===row.id ? menuRef : null}>
-                      <button type="button" onClick={()=>setMenuOpenId(menuOpenId===row.id?null:row.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#d8d0c2] text-stone-600 hover:bg-[#FAF7F2]" aria-label={`Actions for ${row.name}`} aria-haspopup="menu" aria-expanded={menuOpenId===row.id}>⋮</button>
-                      {menuOpenId===row.id ? <ActionMenu row={row} currentUserId={currentUserId} canUpdate={canUpdate} canDelete={canDelete} canManagePrivilegedRoles={canManagePrivilegedRoles} onClose={()=>setMenuOpenId(null)} onView={()=>{setModal({type:'details',user:row}); setMenuOpenId(null);}} onRole={()=>{setForm({roleId:row.role.id}); setModal({type:'role',user:row}); setMenuOpenId(null);}} onToggle={()=>void toggleStatus(row)} onPassword={()=>{setForm({password:''}); setModal({type:'password',user:row}); setMenuOpenId(null);}} onDelete={()=>{setModal({type:'delete',user:row}); setMenuOpenId(null);}} /> : null}
+                    <div className="relative inline-block text-left">
+                      <button type="button" onClick={(e)=>openMenu(e, row.id)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#d8d0c2] text-stone-600 transition hover:bg-[#FAF7F2]" aria-label={`Actions for ${row.name}`} aria-haspopup="menu" aria-expanded={menuOpenId===row.id}>⋮</button>
                     </div>
                   </td>
                 </tr>
@@ -508,9 +514,9 @@ function ActionMenu({ row, currentUserId, canUpdate, canDelete, canManagePrivile
   return (
     <div className="flex flex-col">
       <button type="button" role="menuitem" className={item} onClick={onView}>View details</button>
-      {canUpdate ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onRole}>Change role</button> : null}
+      {canUpdate && row.role.name !== "CUSTOMER" ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onRole}>Change role</button> : null}
       {canUpdate ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onToggle}>{row.isActive ? 'Deactivate user' : 'Activate user'}</button> : null}
-      {canUpdate ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onPassword}>Set password</button> : null}
+      {canUpdate && row.role.name !== "CUSTOMER" ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onPassword}>Set password</button> : null}
       {isSelf ? <div className="px-3 py-2 text-xs text-stone-500">Current account � protected</div> : null}
       {canDelete ? <div className="my-1 border-t border-[#efe9df]" /> : null}
       {canDelete ? <button type="button" role="menuitem" className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45" disabled={!canDeleteTarget} onClick={onDelete}>Delete user</button> : null}
@@ -518,3 +524,4 @@ function ActionMenu({ row, currentUserId, canUpdate, canDelete, canManagePrivile
     </div>
   );
 }
+

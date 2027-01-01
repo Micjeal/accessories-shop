@@ -1,11 +1,17 @@
 ﻿import { NextResponse } from "next/server";
-import { requirePermission } from "@/lib/auth";
+import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { adminErrorResponse } from "@/lib/admin-api";
 import { storeUploadedImage, validateImageFile, MAX_UPLOAD_BYTES } from "@/lib/uploads";
 
 export async function POST(request: Request) {
   try {
-    await requirePermission("product:update");
+    const user = await getCurrentUser();
+    if (!user || user.role.name === "CUSTOMER") {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+    if (!hasPermission(user, "product:update") && !hasPermission(user, "settings:manage")) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) {

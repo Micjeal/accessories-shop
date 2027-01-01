@@ -8,12 +8,22 @@ import { normalizeUgandaPhone } from "@/lib/phone";
 
 const PRIVILEGED_ROLE_NAMES = new Set(["SUPER_ADMIN", "ADMIN"]);
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await requirePermission("user:view");
+    const { searchParams } = new URL(request.url);
+    const scope = searchParams.get("scope");
+    const where =
+      scope === "customers"
+        ? { role: { name: "CUSTOMER" as const } }
+        : scope === "staff"
+          ? { role: { name: { not: "CUSTOMER" as const } } }
+          : undefined;
+
     const [roles, users] = await Promise.all([
       prisma.role.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
       prisma.user.findMany({
+        where,
         orderBy: { createdAt: "desc" },
         select: { id: true, name: true, email: true, phone: true, isActive: true, createdAt: true, updatedAt: true, role: { select: { id: true, name: true } } },
       }),

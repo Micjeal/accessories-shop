@@ -22,6 +22,8 @@ export function SettingsForm({ initial }: { initial: Settings }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [logoDragOver, setLogoDragOver] = useState(false);
   const [form, setForm] = useState({
     storeName: initial.storeName ?? "",
     tagline: initial.tagline ?? "",
@@ -62,6 +64,29 @@ export function SettingsForm({ initial }: { initial: Settings }) {
 
   function set<K extends keyof typeof form>(key: K, value: (typeof form)[K]) { setForm((p) => ({ ...p, [key]: value })); }
   const numOrNull = (v: any) => (v === "" || v === null || v === undefined ? null : Number(v));
+
+  async function uploadLogo(file: File) {
+    setError(null); setNotice(null);
+    if (!file.type.startsWith("image/")) { setError("Please select an image file."); return; }
+    if (file.size > 5 * 1024 * 1024) { setError("Image must be 5MB or smaller."); return; }
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/uploads", { method: "POST", body: fd });
+      const data: any = await res.json().catch(() => null);
+      if (!res.ok || typeof data?.url !== "string") {
+        setError(data?.error ?? "Could not upload logo.");
+        return;
+      }
+      set("logoUrl", data.url);
+      setNotice("Logo uploaded. Click Save settings to apply it.");
+    } catch {
+      setError("Network error while uploading logo.");
+    } finally {
+      setLogoUploading(false);
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -110,10 +135,38 @@ export function SettingsForm({ initial }: { initial: Settings }) {
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field labelText="Shop name *"><input className={input} value={form.storeName} onChange={(e)=>set("storeName",e.target.value)} required maxLength={100} /></Field>
               <Field labelText="Tagline"><input className={input} value={form.tagline} onChange={(e)=>set("tagline",e.target.value)} maxLength={160} /></Field>
-              <Field labelText="Logo URL" hint="Used where a store logo is shown."><input className={input} value={form.logoUrl} onChange={(e)=>set("logoUrl",e.target.value)} placeholder="https://..." /></Field>
+              <div>
+                <p className={label}>Logo</p>
+                <div
+                  className={`mt-1.5 rounded-xl border border-dashed p-4 transition ${logoDragOver ? "border-[#C9A24B] bg-[#FBF6E8]" : "border-[#d8d0c2] bg-[#FAF7F2]"}`}
+                  onDragOver={(e) => { e.preventDefault(); setLogoDragOver(true); }}
+                  onDragLeave={() => setLogoDragOver(false)}
+                  onDrop={(e) => { e.preventDefault(); setLogoDragOver(false); const f = e.dataTransfer.files?.[0]; if (f) void uploadLogo(f); }}
+                >
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#e7e1d8] bg-white">
+                      {form.logoUrl ? <img src={form.logoUrl} alt="Logo preview" className="h-full w-full object-contain p-1" /> : <span className="text-xs text-stone-400">No logo</span>}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-[#0A0A0A]">Drag & drop a logo here</p>
+                      <p className="mt-1 text-xs text-stone-500">JPG, PNG or WEBP. Max 5MB. You can also paste a URL below.</p>
+                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <label className={`inline-flex h-9 cursor-pointer items-center rounded-full border border-[#d8d0c2] bg-white px-4 text-xs font-medium text-[#0A0A0A] hover:bg-[#FAF7F2] ${logoUploading ? "pointer-events-none opacity-60" : ""}`}>
+                          {logoUploading ? "Uploading..." : "Upload logo"}
+                          <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadLogo(f); e.currentTarget.value = ""; }} />
+                        </label>
+                        {form.logoUrl ? <button type="button" onClick={() => set("logoUrl", "")} className="text-xs font-medium text-stone-600 underline underline-offset-4 hover:text-[#0A0A0A]">Remove logo</button> : null}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <label className={label}>Logo URL (optional)</label>
+                    <input className={`${input} mt-1.5`} value={form.logoUrl} onChange={(e)=>set("logoUrl",e.target.value)} placeholder="https://... or /icons/logo/access-logo.jpeg" />
+                  </div>
+                </div>
+              </div>
               <Field labelText="Favicon URL"><input className={input} value={form.faviconUrl} onChange={(e)=>set("faviconUrl",e.target.value)} placeholder="https://..." /></Field>
             </div>
-            {form.logoUrl ? <div className="mt-4"><p className={label}>Logo preview</p><div className="mt-2 inline-flex rounded-xl border border-[#e7e1d8] bg-[#FAF7F2] p-3"><img src={form.logoUrl} alt="Logo preview" className="h-12 max-w-[220px] object-contain" /></div></div> : null}
           </section>
         ) : null}
 

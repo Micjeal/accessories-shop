@@ -13,6 +13,8 @@ type AdminShellProps = {
   userRole: string;
   canCreateProduct: boolean;
   pendingOrdersCount: number;
+  logoUrl?: string | null;
+  storeName?: string;
   children: ReactNode;
 };
 
@@ -28,6 +30,8 @@ export function AdminShell({
   userRole,
   canCreateProduct,
   pendingOrdersCount,
+  logoUrl,
+  storeName = "Accessories Shop",
   children,
 }: AdminShellProps) {
   const pathname = usePathname();
@@ -65,14 +69,18 @@ export function AdminShell({
   const sidebarContent = (isMobile: boolean) => (
     <>
       <div className={`flex shrink-0 items-center ${collapsed && !isMobile ? "justify-center px-0" : "gap-3 px-2"}`}>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C9A24B] text-sm font-bold text-[#0A0A0A] shadow-[0_0_0_1px_rgba(201,162,75,0.35)]">
-          AS
-        </div>
+        {logoUrl ? (
+          <img src={logoUrl} alt={storeName} className="h-10 w-10 shrink-0 rounded-xl object-cover bg-white ring-1 ring-[#C9A24B]/35" />
+        ) : (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C9A24B] text-sm font-bold text-[#0A0A0A] shadow-[0_0_0_1px_rgba(201,162,75,0.35)]">
+            {storeName.slice(0, 2).toUpperCase()}
+          </div>
+        )}
         {(!collapsed || isMobile) ? (
           <div className="min-w-0">
-            <p className="font-serif text-[15px] font-semibold uppercase tracking-[0.18em] text-white">Accessories</p>
+            <p className="font-serif text-[15px] font-semibold uppercase tracking-[0.18em] text-white">{storeName.split(/s+/)[0] || "Accessories"}</p>
             <div className="mt-1 flex items-center gap-2">
-              <span className="text-[10px] uppercase tracking-[0.2em] text-stone-500">Shop</span>
+              <span className="text-[10px] uppercase tracking-[0.2em] text-stone-500">Admin</span>
               <span className="rounded-full border border-white/10 px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-stone-400">v1.0</span>
             </div>
           </div>
@@ -113,9 +121,9 @@ export function AdminShell({
 
       <div className="mt-6 shrink-0 border-t border-white/10 pt-4">
         <div className={`flex items-center ${collapsed && !isMobile ? "justify-center" : "gap-3 px-2"}`}>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C9A24B]/20 text-xs font-semibold text-[#E7D39A] ring-1 ring-[#C9A24B]/40" title={userName}>
+          <Link href="/admin/profile" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C9A24B]/20 text-xs font-semibold text-[#E7D39A] ring-1 ring-[#C9A24B]/40 transition hover:ring-[#C9A24B]/70" title={userName} aria-label={`Open profile for ${userName}`}>
             {initials(userName)}
-          </div>
+          </Link>
           {(!collapsed || isMobile) ? (
             <>
               <div className="min-w-0 flex-1">
@@ -170,8 +178,12 @@ export function AdminShell({
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             </button>
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#C9A24B] text-[10px] font-bold text-[#0A0A0A]">AS</div>
-              <span className="font-serif text-sm font-semibold uppercase tracking-[0.14em] text-[#0A0A0A]">Admin</span>
+              {logoUrl ? (
+                <img src={logoUrl} alt={storeName} className="h-8 w-8 rounded-lg object-cover bg-white ring-1 ring-[#d8cdb8]" />
+              ) : (
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#C9A24B] text-[10px] font-bold text-[#0A0A0A]">{storeName.slice(0,2).toUpperCase()}</div>
+              )}
+              <span className="font-serif text-sm font-semibold uppercase tracking-[0.14em] text-[#0A0A0A]">{storeName.split(/s+/)[0] || "Admin"}</span>
             </div>
             <Link href="/" className="text-xs font-medium text-stone-500 underline decoration-[#d8d0c2] underline-offset-4">Storefront</Link>
           </div>

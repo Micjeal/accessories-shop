@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { prisma } from "@/lib/db";
+import { getCatalogCategoriesWithCounts, getCategoryMeta, getCategoryWithProducts } from "@/lib/catalog";
 import { ProductCard } from "@/components/product-card";
 import { getReviewSummaries } from "@/lib/reviews";
 import { SearchForm } from "@/components/search-form";
@@ -14,25 +14,9 @@ type CategoryPageProps = {
   searchParams: Promise<{ sort?: string | string[] }>;
 };
 
-function getSort(sort: string) {
-  switch (sort) {
-    case "price-asc":
-      return [{ price: "asc" as const }, { name: "asc" as const }];
-    case "price-desc":
-      return [{ price: "desc" as const }, { name: "asc" as const }];
-    case "name":
-      return [{ name: "asc" as const }];
-    default:
-      return [{ isFeatured: "desc" as const }, { name: "asc" as const }];
-  }
-}
-
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const category = await prisma.category.findUnique({
-    where: { slug },
-    select: { name: true, description: true },
-  });
+  const category = await getCategoryMeta(slug);
 
   if (!category) {
     return { title: "Category not found | Accessories Shop" };
@@ -51,35 +35,8 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   await connection();
 
   const [category, allCategories] = await Promise.all([
-    prisma.category.findUnique({
-      where: { slug },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        description: true,
-        imageUrl: true,
-        products: {
-          where: { isActive: true },
-          orderBy: getSort(sort),
-          take: 60,
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            price: true,
-            imageUrl: true,
-            isFeatured: true,
-            category: { select: { name: true, slug: true } },
-            variants: { select: { id: true, color: true, size: true, price: true, stock: true } },
-          },
-        },
-      },
-    }),
-    prisma.category.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, slug: true, _count: { select: { products: { where: { isActive: true } } } } },
-    }),
+    getCategoryWithProducts(slug, sort),
+    getCatalogCategoriesWithCounts(),
   ]);
 
   if (!category) {

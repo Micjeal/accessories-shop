@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "accessories-shop-v1";
+﻿const CACHE_NAME = "accessories-shop-v2";
 const PRECACHE = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -35,7 +35,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.match(/\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$/)) {
+  // Next.js build chunks: network-first so new deploys/dev rebuilds never
+  // serve stale JS that would mismatch the server-rendered HTML.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Cache-first for icons and other static assets
+  if (url.pathname.startsWith("/icons/") || url.pathname.match(/\.(png|jpg|jpeg|webp|svg|ico|css|js|woff2?)$/)) {
     event.respondWith(
       caches.match(req).then((cached) => cached || fetch(req).then((res) => {
         const copy = res.clone();

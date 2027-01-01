@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { prisma } from "@/lib/db";
+import { getCatalogCategoriesWithCounts, getRecommendedProducts } from "@/lib/catalog";
 import { ProductCard, type ProductCardData } from "@/components/product-card";
 import { SearchForm } from "@/components/search-form";
 import { SearchFilters } from "@/components/search-filters";
@@ -76,22 +77,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   await connection();
 
   const [categories, recommendedRows] = await Promise.all([
-    prisma.category.findMany({
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, slug: true, _count: { select: { products: { where: { isActive: true } } } } },
-    }),
-    query.length === 0 && !hasFilters
-      ? prisma.product.findMany({
-          where: { isActive: true },
-          orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-          take: 8,
-          select: {
-            id: true, name: true, slug: true, price: true, imageUrl: true, isFeatured: true,
-            category: { select: { name: true, slug: true } },
-            variants: { select: { id: true, color: true, size: true, price: true, stock: true } },
-          },
-        })
-      : Promise.resolve([]),
+    getCatalogCategoriesWithCounts(),
+    query.length === 0 && !hasFilters ? getRecommendedProducts() : Promise.resolve([]),
   ]);
 
   let products: ProductCardData[] = [];

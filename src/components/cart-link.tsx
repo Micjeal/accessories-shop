@@ -33,15 +33,7 @@ export function CartLink({ className = "" }: { className?: string }) {
         <path d="M6 8V6a6 6 0 1 1 12 0v2" />
         <path d="M3 8h18l-1 13H4L3 8Z" />
       </svg>
-      <span>Cart</span>
-      {showBadge ? (
-        <span
-          data-cart-count={totalItems}
-          className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#C9A24B] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#0A0A0A]"
-        >
-          {totalItems > 99 ? "99+" : totalItems}
-        </span>
-      ) : null}
+      <span>{showBadge ? `Cart (${totalItems > 99 ? "99+" : totalItems})` : "Cart"}</span>
     </Link>
   );
 }

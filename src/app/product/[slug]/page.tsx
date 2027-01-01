@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@/lib/db";
+import { getProductBySlug, getProductMeta, getRelatedProducts } from "@/lib/catalog";
 import { getCurrentUser } from "@/lib/auth";
 import { getProductImageUrl } from "@/lib/format";
 import { getReviewSummaries, maskReviewerName } from "@/lib/reviews";
@@ -19,10 +20,7 @@ type ProductPageProps = {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await prisma.product.findFirst({
-    where: { slug, isActive: true },
-    select: { name: true, description: true },
-  });
+  const product = await getProductMeta(slug);
 
   if (!product) {
     return { title: "Product not found | Accessories Shop" };
@@ -53,59 +51,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
   await connection();
 
-  const product = await prisma.product.findFirst({
-    where: { slug, isActive: true },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      description: true,
-      price: true,
-      imageUrl: true,
-      attributes: true,
-      category: { select: { id: true, name: true, slug: true } },
-      variants: {
-        where: { isActive: true },
-        orderBy: [{ color: "asc" }, { size: "asc" }],
-        select: {
-          id: true,
-          color: true,
-          size: true,
-          price: true,
-          stock: true,
-        },
-      },
-      images: {
-        orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
-        select: { id: true, url: true, isPrimary: true, sortOrder: true },
-      },
-    },
-  });
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
 
   const [relatedRaw, approvedReviews, currentUser] = await Promise.all([
-    prisma.product.findMany({
-      where: {
-        isActive: true,
-        categoryId: product.category.id,
-        id: { not: product.id },
-      },
-      orderBy: [{ isFeatured: "desc" }, { name: "asc" }],
-      take: 4,
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        price: true,
-        imageUrl: true,
-        isFeatured: true,
-        category: { select: { name: true, slug: true } },
-        variants: { select: { stock: true } },
-      },
-    }),
+    getRelatedProducts(product.category.id, product.id),
     prisma.review.findMany({
       where: { productId: product.id, status: "APPROVED" },
       orderBy: { createdAt: "desc" },

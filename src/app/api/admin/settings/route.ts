@@ -23,6 +23,19 @@ function parseOptionalUrl(value: unknown, field: string): string | null {
     throw new AdminError(`${field} must be a valid http(s) URL.`, 400);
   }
 }
+
+function parseOptionalImageUrl(value: unknown, field: string): string | null {
+  const v = parseOptionalText(value, field, 500);
+  if (!v) return null;
+  if (v.startsWith("/uploads/") || v.startsWith("/icons/")) return v;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("bad");
+    return v;
+  } catch {
+    throw new AdminError(`${field} must be a valid http(s) URL or a local /uploads/ path.`, 400);
+  }
+}
 function parseOptionalInt(value: unknown, field: string, min = 0, max = 10_000_000): number | null {
   if (value === undefined || value === null || value === "") return null;
   if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
@@ -62,8 +75,8 @@ export async function PATCH(request: Request) {
     const data = {
       storeName,
       tagline: parseOptionalText(body.tagline, "Tagline", 160),
-      logoUrl: parseOptionalUrl(body.logoUrl, "Logo URL"),
-      faviconUrl: parseOptionalUrl(body.faviconUrl, "Favicon URL"),
+      logoUrl: parseOptionalImageUrl(body.logoUrl, "Logo URL"),
+      faviconUrl: parseOptionalImageUrl(body.faviconUrl, "Favicon URL"),
       contactEmail,
       contactPhone,
       whatsappNumber,
@@ -91,7 +104,7 @@ export async function PATCH(request: Request) {
       xUrl: parseOptionalUrl(body.xUrl, "X URL"),
       metaTitle: parseOptionalText(body.metaTitle, "Meta title", 160),
       metaDescription: parseOptionalText(body.metaDescription, "Meta description", 300),
-      ogImageUrl: parseOptionalUrl(body.ogImageUrl, "OG image URL"),
+      ogImageUrl: parseOptionalImageUrl(body.ogImageUrl, "OG image URL"),
       returnsPolicy: parseOptionalText(body.returnsPolicy, "Returns policy", 10000),
       privacyPolicy: parseOptionalText(body.privacyPolicy, "Privacy policy", 10000),
       termsPolicy: parseOptionalText(body.termsPolicy, "Terms", 10000),

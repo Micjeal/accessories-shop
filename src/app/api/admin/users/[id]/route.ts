@@ -73,6 +73,9 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
         let newRole = target.role;
         if (roleIdInput !== undefined || roleNameInput !== undefined) {
+          if (target.role.name === "CUSTOMER") {
+            throw new AdminError("Customer account roles cannot be changed from admin. Create a staff account for system access.", 403);
+          }
           const role = roleIdInput
             ? await tx.role.findUnique({ where: { id: roleIdInput } })
             : await tx.role.findUnique({ where: { name: roleNameInput } });
@@ -130,6 +133,9 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         if (roleChanged) data.roleId = newRole.id;
         if (nextIsActive !== target.isActive) data.isActive = nextIsActive;
         if (passwordInput !== undefined) {
+          if (target.role.name === "CUSTOMER") {
+            throw new AdminError("Customer passwords cannot be changed from admin. Customers should use the normal password reset flow.", 403);
+          }
           const bcrypt = await import("bcryptjs");
           data.passwordHash = await bcrypt.default.hash(passwordInput, 12);
         }

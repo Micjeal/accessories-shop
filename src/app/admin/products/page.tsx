@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const instant = false;
 
 type AdminProductsPageProps = {
-  searchParams: Promise<{ q?: string; category?: string; deleted?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; deleted?: string; page?: string }>;
 };
 
 export default async function AdminProductsPage({ searchParams }: AdminProductsPageProps) {
@@ -35,6 +35,8 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
   const params = await searchParams;
   const search = typeof params.q === "string" ? params.q.trim() : "";
   const categoryFilter = typeof params.category === "string" ? params.category.trim() : "";
+  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
+  const pageSize = 50;
   const deletedNotice =
     params.deleted === "soft"
       ? "Product had order history, so it was deactivated (soft-deleted) and hidden from the shop."
@@ -45,17 +47,22 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
   const canCreate = hasPermission(user, "product:create");
   const canUpdate = hasPermission(user, "product:update");
 
-  const [categories, products] = await Promise.all([
+  const where = {
+    ...(search ? { name: { contains: search, mode: "insensitive" as const } } : {}),
+    ...(categoryFilter ? { categoryId: categoryFilter } : {}),
+  };
+
+  const [categories, totalCount, products] = await Promise.all([
     prisma.category.findMany({
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),
+    prisma.product.count({ where }),
     prisma.product.findMany({
-      where: {
-        ...(search ? { name: { contains: search, mode: "insensitive" as const } } : {}),
-        ...(categoryFilter ? { categoryId: categoryFilter } : {}),
-      },
+      where,
       orderBy: [{ createdAt: "desc" }, { name: "asc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
       select: {
         id: true,
         name: true,
@@ -68,6 +75,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
       },
     }),
   ]);
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   return (
     <div>
@@ -80,7 +88,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
             Products
           </h1>
           <p className="mt-2 text-sm text-stone-600">
-            {products.length} {products.length === 1 ? "product" : "products"} shown.
+            Showing {(totalCount === 0 ? 0 : (page - 1) * pageSize + 1)}-{Math.min(page * pageSize, totalCount)} of {totalCount} products.
           </p>
         </div>
         {canCreate ? (
@@ -243,6 +251,28 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
           </div>
         </div>
       )}
+
+      {totalPages > 1 ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e1d8] bg-white px-4 py-3 text-sm shadow-sm">
+          <p className="text-stone-600">Page {page} of {totalPages}</p>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/admin/products?q=${encodeURIComponent(search)}&category=${encodeURIComponent(categoryFilter)}&page=${Math.max(1, page - 1)}`}
+              aria-disabled={page <= 1}
+              className={`inline-flex h-9 items-center rounded-lg border px-3 ${page <= 1 ? "pointer-events-none border-stone-200 text-stone-300" : "border-stone-300 text-stone-700 hover:bg-[#FAF7F2]"}`}
+            >
+              Previous
+            </Link>
+            <Link
+              href={`/admin/products?q=${encodeURIComponent(search)}&category=${encodeURIComponent(categoryFilter)}&page=${Math.min(totalPages, page + 1)}`}
+              aria-disabled={page >= totalPages}
+              className={`inline-flex h-9 items-center rounded-lg border px-3 ${page >= totalPages ? "pointer-events-none border-stone-200 text-stone-300" : "border-stone-300 text-stone-700 hover:bg-[#FAF7F2]"}`}
+            >
+              Next
+            </Link>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

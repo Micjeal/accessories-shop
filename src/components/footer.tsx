@@ -25,6 +25,7 @@ export async function Footer() {
   if (user) return null;
   const storeName = settings?.storeName || "Accessories Shop";
   const tagline = settings?.tagline || "Everyday accessories for Kampala life.";
+  const logoUrl = settings?.logoUrl || "/icons/logo/access-logo.jpeg";
   const socials = [
     { href: settings?.facebookUrl, label: "Facebook" },
     { href: settings?.instagramUrl, label: "Instagram" },
@@ -37,9 +38,13 @@ export async function Footer() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:py-16">
         <div className="lg:col-span-1">
           <Link href="/" className="inline-flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0A0A0A] text-sm font-semibold text-[#C9A24B]">
-              {storeName.slice(0, 1).toUpperCase()}
-            </span>
+            {logoUrl ? (
+              <img src={logoUrl} alt={storeName} className="h-9 w-9 rounded-full object-cover ring-1 ring-[#C9A24B]/25 bg-white" />
+            ) : (
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0A0A0A] text-sm font-semibold text-[#C9A24B]">
+                {storeName.slice(0, 1).toUpperCase()}
+              </span>
+            )}
             <span className="font-serif text-xl tracking-tight text-[#0A0A0A]">
               {storeName}
             </span>

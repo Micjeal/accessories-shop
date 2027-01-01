@@ -34,6 +34,7 @@ export default async function AdminUsersPage() {
   const [roles, users] = await Promise.all([
     prisma.role.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.user.findMany({
+      where: { role: { name: { not: "CUSTOMER" } } },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -50,13 +51,14 @@ export default async function AdminUsersPage() {
 
   return (
     <UsersManager
-      initialUsers={users}
-      roles={roles}
+      users={users}
+      roles={roles.filter((r) => r.name !== "CUSTOMER")}
       currentUserId={user.id}
       canCreate={canCreate}
       canUpdate={canUpdate}
       canDelete={canDelete}
       canManagePrivilegedRoles={canManagePrivilegedRoles}
+      scope="staff"
     />
   );
 }

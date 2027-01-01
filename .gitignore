@@ -50,3 +50,4 @@ _tmp_*
 
 # generated seed sql
 seed-sql/
+.neon

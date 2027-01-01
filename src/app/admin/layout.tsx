@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { AdminForbidden } from "@/components/admin/admin-forbidden";
+import { getStoreSettings } from "@/lib/settings";
 import type { AdminNavItem } from "@/components/admin/admin-nav";
 import { AdminShell } from "@/components/admin/admin-shell";
 
@@ -79,22 +80,29 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const canModerateReviews = hasPermission(user, "review:moderate");
   const canManageMarketing = hasPermission(user, "marketing:manage");
   const canManageSettings = hasPermission(user, "settings:manage");
+  const canManageRoles = hasPermission(user, "role:manage");
 
   const pendingOrdersCount = canViewOrders
     ? await prisma.order.count({ where: { status: "PENDING" } })
     : 0;
 
+  const settings = await getStoreSettings().catch(() => null);
+  const logoUrl = settings?.logoUrl || "/icons/logo/access-logo.jpeg";
+  const storeName = settings?.storeName || "Accessories Shop";
+
   const items: AdminNavItem[] = [];
   if (canViewDashboard) items.push({ href: "/admin", label: "Dashboard", icon: "dashboard" });
   if (canViewOrders) items.push({ href: "/admin/orders", label: "Orders", icon: "orders", badge: pendingOrdersCount });
   if (canViewProducts) items.push({ href: "/admin/products", label: "Products", icon: "products" });
-  if (canViewUsers) items.push({ href: "/admin/users", label: "Users", icon: "users" });
+  if (canViewUsers) items.push({ href: "/admin/users", label: "Staff Users", icon: "users" });
+  if (canViewUsers) items.push({ href: "/admin/customers", label: "Customers", icon: "users" });
 
   const manageItems: AdminNavItem[] = [];
   if (canViewAnalytics) manageItems.push({ href: "/admin/analytics", label: "Analytics", icon: "analytics" });
   if (canManageDiscounts) manageItems.push({ href: "/admin/discounts", label: "Discounts", icon: "discounts" });
   if (canModerateReviews) manageItems.push({ href: "/admin/reviews", label: "Reviews", icon: "reviews" });
   if (canManageMarketing) manageItems.push({ href: "/admin/marketing", label: "Marketing", icon: "marketing" });
+  if (canManageRoles) manageItems.push({ href: "/admin/roles", label: "Roles & Permissions", icon: "roles" });
   if (canManageSettings) manageItems.push({ href: "/admin/settings", label: "Settings", icon: "settings" });
 
   if (items.length === 0 && manageItems.length === 0) {
@@ -113,17 +121,24 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       userRole={user.role.name}
       canCreateProduct={canCreateProduct}
       pendingOrdersCount={pendingOrdersCount}
+      logoUrl={logoUrl}
+      storeName={storeName}
     >
       <header className="border-b border-[#e7e1d8] bg-[#F6F3EE]/90 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <p className="font-serif text-3xl tracking-tight text-[#0A0A0A] sm:text-[2rem]">{getGreeting(user.name)}</p>
+            <div className="flex items-center gap-3">
+              <img src={logoUrl} alt={storeName} className="h-10 w-10 rounded-full object-cover ring-1 ring-[#d8cdb8] bg-white" />
+              <div className="min-w-0">
+                <p className="font-serif text-3xl tracking-tight text-[#0A0A0A] sm:text-[2rem]">{getGreeting(user.name)}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
               <p className="text-sm text-stone-600">Here&apos;s what&apos;s happening with your store today.</p>
               <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e7e1d8] bg-white px-3 py-1 text-xs text-stone-600 shadow-sm">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 text-[#8a6722]" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
                 {formatToday()}
               </span>
+            </div>
+              </div>
             </div>
           </div>
 
@@ -162,9 +177,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               </Link>
             ) : null}
 
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0A0A0A] text-xs font-semibold text-[#E7D39A]" aria-label={user.name} title={user.name}>
+            <Link href="/admin/profile" className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0A0A0A] text-xs font-semibold text-[#E7D39A] transition hover:ring-2 hover:ring-[#C9A24B]/40" aria-label={`Open profile for ${user.name}`} title={user.name}>
               {initials(user.name)}
-            </div>
+            </Link>
           </div>
         </div>
       </header>
