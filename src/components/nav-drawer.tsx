@@ -72,6 +72,7 @@ export function NavDrawer({ categories, extraLinks = [], userName, isLoggedIn }:
                 { href: "/search?sort=newest", label: "New Arrivals" },
                 { href: "/search", label: "Best Sellers" },
                 { href: "/search?maxPrice=100000", label: "Today's Deals" },
+                { href: "/contact", label: "Contact & Support" },
                 ...extraLinks,
               ].map((item) => (
                 <Link key={item.label} href={item.href} className="flex items-center justify-between gap-4 py-3.5 text-[15px] text-[#0D0C0A] transition hover:text-[#8B7332]">

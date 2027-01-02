@@ -16,6 +16,7 @@ const helpLinks = [
   { href: "/account/orders", label: "My Orders" },
   { href: "/cart", label: "Cart" },
   { href: "/checkout", label: "Checkout" },
+  { href: "/contact", label: "Contact & Support" },
 ];
 
 export async function Footer() {
