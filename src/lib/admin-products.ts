@@ -77,6 +77,7 @@ export async function createProduct(input: ProductCreateInput) {
         stock: number;
         sku: string;
         isActive: boolean;
+        lowStockThreshold: number | null;
       }[] = [];
 
       for (const variant of input.variants) {
@@ -104,6 +105,7 @@ export async function createProduct(input: ProductCreateInput) {
           stock: variant.stock,
           sku,
           isActive: variant.isActive,
+          lowStockThreshold: variant.lowStockThreshold,
         });
       }
 
@@ -142,6 +144,7 @@ type VariantPlan =
       /** undefined = keep existing SKU, null = auto-generate, string = explicit. */
       sku: string | null | undefined;
       isActive: boolean;
+      lowStockThreshold: number | null | undefined;
     }
   | {
       kind: "create";
@@ -151,6 +154,7 @@ type VariantPlan =
       price: number;
       stock: number;
       isActive: boolean;
+      lowStockThreshold: number | null;
     };
 
 export async function updateProduct(id: string, input: ProductUpdateInput) {
@@ -243,6 +247,10 @@ export async function updateProduct(id: string, input: ProductUpdateInput) {
               stock: update.stock ?? current.stock,
               sku: update.sku,
               isActive: update.isActive ?? current.isActive,
+              lowStockThreshold:
+                update.lowStockThreshold === undefined
+                  ? current.lowStockThreshold
+                  : update.lowStockThreshold,
             });
           } else {
             const created = variant as NewVariantInput;
@@ -254,6 +262,7 @@ export async function updateProduct(id: string, input: ProductUpdateInput) {
               price: created.price,
               stock: created.stock,
               isActive: created.isActive,
+              lowStockThreshold: created.lowStockThreshold,
             });
           }
         }
@@ -346,6 +355,9 @@ export async function updateProduct(id: string, input: ProductUpdateInput) {
                 stock: plan.stock,
                 sku: resolvedSkus.get(plan.id)!,
                 isActive: plan.isActive,
+                ...(plan.lowStockThreshold !== undefined
+                  ? { lowStockThreshold: plan.lowStockThreshold }
+                  : {}),
               },
             });
           } else {
@@ -358,6 +370,7 @@ export async function updateProduct(id: string, input: ProductUpdateInput) {
                 stock: plan.stock,
                 sku: resolvedSkus.get(`new:${index}`)!,
                 isActive: plan.isActive,
+                lowStockThreshold: plan.lowStockThreshold,
               },
             });
           }

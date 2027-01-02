@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { formatAdminDateTime } from "@/lib/admin";
+import Link from "next/link";
 
 type Role = { id: string; name: string };
-type UserRow = { id: string; name: string; email: string; phone: string | null; isActive: boolean; createdAt: string | Date; updatedAt?: string | Date; role: Role };
+type UserRow = { id: string; name: string; email: string; phone: string | null; isActive: boolean; createdAt: string | Date; updatedAt?: string | Date; emailVerifiedAt?: string | Date | null; orderCount?: number; role: Role };
 type Toast = { id: number; kind: "success" | "error"; text: string };
 
 const PER_PAGE_OPTIONS = [10, 20, 50];
@@ -40,6 +41,8 @@ export function UsersManager({
   const [q, setQ] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [verifiedFilter, setVerifiedFilter] = useState("ALL");
+  const [ordersFilter, setOrdersFilter] = useState("ALL");
   const [sort, setSort] = useState("joined_desc");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -86,6 +89,12 @@ export function UsersManager({
       if (roleFilter !== "ALL" && u.role.name !== roleFilter) return false;
       if (statusFilter === "ACTIVE" && !u.isActive) return false;
       if (statusFilter === "INACTIVE" && u.isActive) return false;
+      if (scope === "customers") {
+        if (verifiedFilter === "VERIFIED" && !u.emailVerifiedAt) return false;
+        if (verifiedFilter === "UNVERIFIED" && u.emailVerifiedAt) return false;
+        if (ordersFilter === "HAS_ORDERS" && !(u.orderCount ?? 0)) return false;
+        if (ordersFilter === "NO_ORDERS" && (u.orderCount ?? 0) > 0) return false;
+      }
       if (needle) {
         const hay = `${u.name} ${u.email} ${u.phone ?? ""}`.toLowerCase();
         if (!hay.includes(needle)) return false;
@@ -99,9 +108,9 @@ export function UsersManager({
       return +new Date(b.createdAt) - +new Date(a.createdAt);
     });
     return list;
-  }, [users,q,roleFilter,statusFilter,sort]);
+  }, [users,q,roleFilter,statusFilter,verifiedFilter,ordersFilter,sort,scope]);
 
-  useEffect(() => { setPage(1); }, [q,roleFilter,statusFilter,sort,perPage]);
+  useEffect(() => { setPage(1); }, [q,roleFilter,statusFilter,verifiedFilter,ordersFilter,sort,perPage]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
   const paged = filtered.slice((page-1)*perPage, page*perPage);
   const allPagedSelected = paged.length > 0 && paged.every(u => selected[u.id]);
@@ -153,6 +162,44 @@ export function UsersManager({
     setBusy(true);
     try { const updated = await patchUser(u.id, { isActive: !u.isActive }); setUsers(prev => prev.map(x => x.id===updated.id?{...x,...updated}:x)); toast("success", updated.isActive ? "User activated." : "User deactivated."); setMenuOpenId(null); }
     catch(e:any){ toast("error", e.message || "Could not update status."); } finally { setBusy(false); }
+  }
+  async function sendResetLink(u: UserRow) {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}/reset-link`, { method: "POST" });
+      const data: any = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not send reset link.");
+      if (typeof data?.resetUrl === "string") {
+        try { await navigator.clipboard.writeText(data.resetUrl); } catch { /* clipboard unavailable */ }
+        toast("success", "Reset link generated and copied to clipboard (dev mode — email not configured).");
+      } else {
+        toast("success", data?.emailed === false ? "Reset link created but email delivery is not configured." : "Password reset link sent.");
+      }
+      setMenuOpenId(null);
+    } catch (e: any) {
+      toast("error", e.message || "Could not send reset link.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function sendVerification(u: UserRow) {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}/resend-verification`, { method: "POST" });
+      const data: any = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not send verification email.");
+      if (typeof data?.verifyUrl === "string") {
+        try { await navigator.clipboard.writeText(data.verifyUrl); } catch { /* clipboard unavailable */ }
+        toast("success", "Verification link generated and copied to clipboard (dev mode — email not configured).");
+      } else {
+        toast("success", "Verification email sent.");
+      }
+      setMenuOpenId(null);
+    } catch (e: any) {
+      toast("error", e.message || "Could not send verification email.");
+    } finally {
+      setBusy(false);
+    }
   }
   async function confirmDelete() {
     if (!modal?.user) return;
@@ -254,6 +301,26 @@ export function UsersManager({
               <option value="INACTIVE">Inactive</option>
             </select>
           </label>
+          {scope === "customers" ? (
+            <>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-stone-500">Email</span>
+                <select value={verifiedFilter} onChange={e=>setVerifiedFilter(e.target.value)} className="h-10 w-full rounded-xl border border-[#ddd5c9] bg-white px-3 text-sm outline-none focus:border-[#C9A24B]">
+                  <option value="ALL">All</option>
+                  <option value="VERIFIED">Verified</option>
+                  <option value="UNVERIFIED">Unverified</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-stone-500">Orders</span>
+                <select value={ordersFilter} onChange={e=>setOrdersFilter(e.target.value)} className="h-10 w-full rounded-xl border border-[#ddd5c9] bg-white px-3 text-sm outline-none focus:border-[#C9A24B]">
+                  <option value="ALL">All</option>
+                  <option value="HAS_ORDERS">Has orders</option>
+                  <option value="NO_ORDERS">No orders</option>
+                </select>
+              </label>
+            </>
+          ) : null}
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-stone-500">Sort</span>
             <select value={sort} onChange={e=>setSort(e.target.value)} className="h-10 w-full rounded-xl border border-[#ddd5c9] bg-white px-3 text-sm outline-none focus:border-[#C9A24B]">
@@ -328,7 +395,11 @@ export function UsersManager({
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0A0A0A] text-xs font-semibold text-[#E7D39A]">{initials(row.name)}</div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="truncate font-medium text-[#0A0A0A]">{row.name}</p>
+                          {scope === "customers" ? (
+                            <Link href={`/admin/customers/${row.id}`} className="truncate font-medium text-[#0A0A0A] hover:text-[#8a6722] hover:underline">{row.name}</Link>
+                          ) : (
+                            <p className="truncate font-medium text-[#0A0A0A]">{row.name}</p>
+                          )}
                           {row.id === currentUserId ? <span className="inline-flex rounded-full bg-[#f3ede3] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8a6722]">You</span> : null}
                         </div>
                         <p className="truncate text-xs text-stone-500">{row.email}</p>
@@ -371,7 +442,7 @@ export function UsersManager({
         if (!row) return null;
         return (
           <div ref={menuRef} className="fixed z-[65] w-56 rounded-xl border border-[#e7e1d8] bg-white p-1.5 shadow-xl" style={{ top: menuPos.top, left: menuPos.left }} role="menu">
-            <ActionMenu row={row} currentUserId={currentUserId} canUpdate={canUpdate} canDelete={canDelete} canManagePrivilegedRoles={canManagePrivilegedRoles} onClose={closeMenu} onView={()=>{setModal({type:'details',user:row}); closeMenu();}} onRole={()=>{setForm({roleId:row.role.id}); setModal({type:'role',user:row}); closeMenu();}} onToggle={()=>{ closeMenu(); void toggleStatus(row); }} onPassword={()=>{setForm({password:''}); setModal({type:'password',user:row}); closeMenu();}} onDelete={()=>{setModal({type:'delete',user:row}); closeMenu();}} />
+            <ActionMenu row={row} currentUserId={currentUserId} canUpdate={canUpdate} canDelete={canDelete} canManagePrivilegedRoles={canManagePrivilegedRoles} onClose={closeMenu} onView={()=>{setModal({type:'details',user:row}); closeMenu();}} onRole={()=>{setForm({roleId:row.role.id}); setModal({type:'role',user:row}); closeMenu();}} onToggle={()=>{ closeMenu(); void toggleStatus(row); }} onPassword={()=>{setForm({password:''}); setModal({type:'password',user:row}); closeMenu();}} onResetLink={()=>{ closeMenu(); void sendResetLink(row); }} onVerify={()=>{ closeMenu(); void sendVerification(row); }} onDelete={()=>{setModal({type:'delete',user:row}); closeMenu();}} />
           </div>
         );
       })() : null}
@@ -493,7 +564,7 @@ export function UsersManager({
 }
 
 
-function ActionMenu({ row, currentUserId, canUpdate, canDelete, canManagePrivilegedRoles, onClose, onView, onRole, onToggle, onPassword, onDelete }: {
+function ActionMenu({ row, currentUserId, canUpdate, canDelete, canManagePrivilegedRoles, onClose, onView, onRole, onToggle, onPassword, onResetLink, onVerify, onDelete }: {
   row: { id:string; name:string; email:string; isActive:boolean; role:{id:string;name:string} };
   currentUserId: string;
   canUpdate: boolean;
@@ -504,6 +575,8 @@ function ActionMenu({ row, currentUserId, canUpdate, canDelete, canManagePrivile
   onRole: ()=>void;
   onToggle: ()=>void;
   onPassword: ()=>void;
+  onResetLink: ()=>void;
+  onVerify: ()=>void;
   onDelete: ()=>void;
 }) {
   const isSelf = row.id === currentUserId;
@@ -514,9 +587,12 @@ function ActionMenu({ row, currentUserId, canUpdate, canDelete, canManagePrivile
   return (
     <div className="flex flex-col">
       <button type="button" role="menuitem" className={item} onClick={onView}>View details</button>
+      {row.role.name === "CUSTOMER" ? <Link href={`/admin/customers/${row.id}`} role="menuitem" className={item} onClick={onClose}>Open customer page</Link> : null}
       {canUpdate && row.role.name !== "CUSTOMER" ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onRole}>Change role</button> : null}
       {canUpdate ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onToggle}>{row.isActive ? 'Deactivate user' : 'Activate user'}</button> : null}
       {canUpdate && row.role.name !== "CUSTOMER" ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onPassword}>Set password</button> : null}
+      {canUpdate ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onResetLink}>Send password reset link</button> : null}
+      {canUpdate ? <button type="button" role="menuitem" className={item} disabled={!canEditTarget} onClick={onVerify}>Resend verification email</button> : null}
       {isSelf ? <div className="px-3 py-2 text-xs text-stone-500">Current account � protected</div> : null}
       {canDelete ? <div className="my-1 border-t border-[#efe9df]" /> : null}
       {canDelete ? <button type="button" role="menuitem" className="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-45" disabled={!canDeleteTarget} onClick={onDelete}>Delete user</button> : null}

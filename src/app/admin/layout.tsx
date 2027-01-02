@@ -95,14 +95,23 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   if (canViewDashboard) items.push({ href: "/admin", label: "Dashboard", icon: "dashboard" });
   if (canViewOrders) items.push({ href: "/admin/orders", label: "Orders", icon: "orders", badge: pendingOrdersCount });
   if (canViewProducts) items.push({ href: "/admin/products", label: "Products", icon: "products" });
+  if (canViewProducts) items.push({ href: "/admin/categories", label: "Categories", icon: "categories" });
+  if (canViewProducts) items.push({ href: "/admin/inventory", label: "Inventory", icon: "inventory" });
+  if (canViewProducts) items.push({ href: "/admin/stock-movements", label: "Stock Movements", icon: "inventory" });
   if (canViewUsers) items.push({ href: "/admin/users", label: "Staff Users", icon: "users" });
   if (canViewUsers) items.push({ href: "/admin/customers", label: "Customers", icon: "users" });
 
   const manageItems: AdminNavItem[] = [];
   if (canViewAnalytics) manageItems.push({ href: "/admin/analytics", label: "Analytics", icon: "analytics" });
+  if (canViewAnalytics) manageItems.push({ href: "/admin/reports", label: "Reports", icon: "analytics" });
   if (canManageDiscounts) manageItems.push({ href: "/admin/discounts", label: "Discounts", icon: "discounts" });
   if (canModerateReviews) manageItems.push({ href: "/admin/reviews", label: "Reviews", icon: "reviews" });
   if (canManageMarketing) manageItems.push({ href: "/admin/marketing", label: "Marketing", icon: "marketing" });
+  if (canManageMarketing) manageItems.push({ href: "/admin/subscribers", label: "Subscribers", icon: "marketing" });
+  if (canManageSettings) manageItems.push({ href: "/admin/messages", label: "Messages", icon: "reviews" });
+  if (canManageSettings) manageItems.push({ href: "/admin/returns", label: "Returns", icon: "orders" });
+  if (canManageSettings) manageItems.push({ href: "/admin/audit-log", label: "Audit log", icon: "settings" });
+  if (canManageSettings) manageItems.push({ href: "/admin/notifications", label: "Notifications", icon: "settings" });
   if (canManageRoles) manageItems.push({ href: "/admin/roles", label: "Roles & Permissions", icon: "roles" });
   if (canManageSettings) manageItems.push({ href: "/admin/settings", label: "Settings", icon: "settings" });
 

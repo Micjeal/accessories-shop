@@ -30,7 +30,7 @@ export async function getCatalogCategories() {
   cacheLife("hours");
   cacheTag("catalog");
   return prisma.category.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: { id: true, name: true, slug: true, imageUrl: true, description: true },
   });
 }
@@ -40,7 +40,7 @@ export async function getNavCategories() {
   cacheLife("hours");
   cacheTag("catalog");
   return prisma.category.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: { name: true, slug: true },
   });
 }
@@ -50,7 +50,7 @@ export async function getCatalogCategoriesWithCounts() {
   cacheLife("hours");
   cacheTag("catalog");
   return prisma.category.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: {
       id: true,
       name: true,
@@ -88,8 +88,15 @@ export async function getActiveBanners() {
   "use cache";
   cacheLife("minutes");
   cacheTag("catalog");
+  const now = new Date();
   return prisma.banner.findMany({
-    where: { isActive: true },
+    where: {
+      isActive: true,
+      AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+      ],
+    },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
   });
 }

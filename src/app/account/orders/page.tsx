@@ -164,15 +164,7 @@ export default async function AccountOrdersPage() {
                     <p className="mt-1 font-mono text-xs text-stone-500">ID: {order.id}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <details className="group">
-                      <summary className="inline-flex h-10 cursor-pointer list-none items-center rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-stone-700 transition hover:border-[#8B7332]/40 [&::-webkit-details-marker]:hidden">View details</summary>
-                      <div className="mt-3 rounded-xl border border-[#E8E2D5] bg-white p-4 text-sm text-stone-700 sm:min-w-[280px]">
-                        <p><span className="text-stone-500">Order:</span> {order.orderNumber}</p>
-                        <p className="mt-1"><span className="text-stone-500">Status:</span> {order.status} / {order.paymentStatus}</p>
-                        <p className="mt-1"><span className="text-stone-500">Items:</span> {order.items.reduce((s, i) => s + i.quantity, 0)}</p>
-                        <p className="mt-1"><span className="text-stone-500">Total:</span> {formatUGX(order.total)}</p>
-                      </div>
-                    </details>
+                    <Link href={`/account/orders/${order.id}`} className="inline-flex h-10 items-center rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-stone-700 transition hover:border-[#8B7332]/40">View details</Link>
                     <Link href={`/account/orders#order-${order.id}`} className="inline-flex h-10 items-center rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-stone-700 transition hover:border-[#8B7332]/40">Track order</Link>
                     <a href={helpHref} target={helpHref.startsWith("http") ? "_blank" : undefined} rel={helpHref.startsWith("http") ? "noreferrer" : undefined} className="inline-flex h-10 items-center rounded-full bg-[#0D0C0A] px-4 text-sm font-medium text-white transition hover:bg-[#2a2520]">Need help?</a>
                   </div>

@@ -15,10 +15,17 @@ type OrderControlsProps = {
   paymentStatus: string;
   canUpdate: boolean;
   canDelete: boolean;
+  trackingNumber?: string | null;
+  courier?: string | null;
+  deliveryNote?: string | null;
+  cancelReason?: string | null;
+  refundAmount?: number | null;
+  total?: number;
 };
 
 const selectClass =
   "h-10 w-full rounded-lg border border-[#d8d0c2] bg-white px-3 text-sm text-[#0A0A0A] outline-none focus:border-[#C9A24B] focus:ring-2 focus:ring-[#C9A24B]/15 disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500";
+const inputClass = selectClass;
 
 export function OrderControls({
   orderId,
@@ -26,10 +33,22 @@ export function OrderControls({
   paymentStatus: initialPaymentStatus,
   canUpdate,
   canDelete,
+  trackingNumber: initialTracking,
+  courier: initialCourier,
+  deliveryNote: initialDeliveryNote,
+  cancelReason: initialCancelReason,
+  refundAmount: initialRefundAmount = null,
+  total = 0,
 }: OrderControlsProps) {
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [paymentStatus, setPaymentStatus] = useState(initialPaymentStatus);
+  const [trackingNumber, setTrackingNumber] = useState(initialTracking ?? "");
+  const [courier, setCourier] = useState(initialCourier ?? "");
+  const [deliveryNote, setDeliveryNote] = useState(initialDeliveryNote ?? "");
+  const [cancelReason, setCancelReason] = useState(initialCancelReason ?? "");
+  const [restock, setRestock] = useState(true);
+  const [refundAmount, setRefundAmount] = useState(initialRefundAmount === null ? "" : String(initialRefundAmount));
   const [pending, setPending] = useState<"update" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,20 +56,48 @@ export function OrderControls({
   useEffect(() => {
     setStatus(initialStatus);
     setPaymentStatus(initialPaymentStatus);
-  }, [initialStatus, initialPaymentStatus]);
+    setTrackingNumber(initialTracking ?? "");
+    setCourier(initialCourier ?? "");
+    setDeliveryNote(initialDeliveryNote ?? "");
+    setCancelReason(initialCancelReason ?? "");
+    setRefundAmount(initialRefundAmount === null ? "" : String(initialRefundAmount));
+  }, [initialStatus, initialPaymentStatus, initialTracking, initialCourier, initialDeliveryNote, initialCancelReason, initialRefundAmount]);
 
   const busy = pending !== null;
+  const isCancelling = status === "CANCELLED" && initialStatus !== "CANCELLED";
+  const isRefunded = paymentStatus === "REFUNDED";
 
   async function handleUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setMessage(null);
+
+    const payload: Record<string, unknown> = {
+      status,
+      paymentStatus,
+      trackingNumber: trackingNumber.trim() || null,
+      courier: courier.trim() || null,
+      deliveryNote: deliveryNote.trim() || null,
+      cancelReason: cancelReason.trim() || null,
+      restock,
+    };
+    if (refundAmount.trim() !== "") {
+      const amount = Number(refundAmount);
+      if (!Number.isInteger(amount) || amount < 0) {
+        setError("Refund amount must be a non-negative whole number.");
+        return;
+      }
+      payload.refundAmount = amount;
+    } else if (initialRefundAmount !== null) {
+      payload.refundAmount = null;
+    }
+
     setPending("update");
     try {
       const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, paymentStatus }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -104,7 +151,7 @@ export function OrderControls({
     <section className="rounded-2xl border border-[#e7e1d8] bg-white p-5 shadow-sm sm:p-6">
       <h2 className="text-base font-semibold tracking-tight text-[#0A0A0A]">Manage order</h2>
       <p className="mt-1 text-sm text-stone-600">
-        Cancelling restores stock for every item once. A cancelled order cannot be reopened.
+        Cancelling restores stock for every item once unless you untick restock. A cancelled order cannot be reopened.
       </p>
 
       {error ? (
@@ -170,6 +217,98 @@ export function OrderControls({
               ))}
             </select>
           </div>
+
+          <div>
+            <label htmlFor="order-tracking" className="block text-xs font-medium uppercase tracking-wider text-stone-500">
+              Tracking number
+            </label>
+            <input
+              id="order-tracking"
+              className={`${inputClass} mt-1.5`}
+              value={trackingNumber}
+              onChange={(event) => setTrackingNumber(event.target.value)}
+              placeholder="e.g. AR123456789UG"
+              maxLength={120}
+              disabled={busy}
+            />
+          </div>
+          <div>
+            <label htmlFor="order-courier" className="block text-xs font-medium uppercase tracking-wider text-stone-500">
+              Courier
+            </label>
+            <input
+              id="order-courier"
+              className={`${inputClass} mt-1.5`}
+              value={courier}
+              onChange={(event) => setCourier(event.target.value)}
+              placeholder="e.g. DHL, G4S, boda"
+              maxLength={120}
+              disabled={busy}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="order-delivery-note" className="block text-xs font-medium uppercase tracking-wider text-stone-500">
+              Delivery note (internal)
+            </label>
+            <textarea
+              id="order-delivery-note"
+              className={`${inputClass} mt-1.5 min-h-16 py-2`}
+              value={deliveryNote ?? ""}
+              onChange={(event) => setDeliveryNote(event.target.value)}
+              placeholder="e.g. Call on arrival, leave with guard"
+              maxLength={1000}
+              disabled={busy}
+            />
+          </div>
+
+          {isCancelling ? (
+            <>
+              <div className="sm:col-span-2">
+                <label htmlFor="order-cancel-reason" className="block text-xs font-medium uppercase tracking-wider text-stone-500">
+                  Cancellation reason
+                </label>
+                <input
+                  id="order-cancel-reason"
+                  className={`${inputClass} mt-1.5`}
+                  value={cancelReason ?? ""}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                  placeholder="e.g. Customer requested cancellation"
+                  maxLength={500}
+                  disabled={busy}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-stone-700 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-[#d8d0c2] accent-[#C9A24B]"
+                  checked={restock}
+                  onChange={(event) => setRestock(event.target.checked)}
+                  disabled={busy}
+                />
+                Restock items when cancelling
+              </label>
+            </>
+          ) : null}
+
+          {isRefunded ? (
+            <div>
+              <label htmlFor="order-refund" className="block text-xs font-medium uppercase tracking-wider text-stone-500">
+                Refund amount (UGX){total ? ` — order total ${total}` : ""}
+              </label>
+              <input
+                id="order-refund"
+                type="number"
+                min={0}
+                step={1}
+                className={`${inputClass} mt-1.5`}
+                value={refundAmount}
+                onChange={(event) => setRefundAmount(event.target.value)}
+                placeholder="Amount refunded"
+                disabled={busy}
+              />
+            </div>
+          ) : null}
+
           <div className="sm:col-span-2">
             <button
               type="submit"

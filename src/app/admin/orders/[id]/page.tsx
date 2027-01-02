@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { formatUGX } from "@/lib/format";
+import { OrderNotes } from "@/components/admin/order-notes";
 import { formatAdminDateTime, shortOrderId } from "@/lib/admin";
 import { AdminForbidden } from "@/components/admin/admin-forbidden";
 import { OrderControls } from "@/components/admin/order-controls";
@@ -61,6 +62,12 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
       paymentStatus: true,
       paymentMethod: true,
       transactionId: true,
+      trackingNumber: true,
+      courier: true,
+      deliveryNote: true,
+      cancelReason: true,
+      refundAmount: true,
+      refundedAt: true,
       deliveryFee: true,
       deliveryZone: true,
       createdAt: true,
@@ -201,6 +208,12 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
                 <p>Method: <span className="font-medium text-[#0A0A0A]">{order.paymentMethod ?? "Not specified"}</span></p>
                 <p className="mt-1">Transaction ID: <span className="font-mono text-[#0A0A0A]">{order.transactionId ?? "�"}</span></p>
                 <p className="mt-1">Delivery: <span className="font-medium text-[#0A0A0A]">{order.deliveryZone ?? "Standard"}</span> ({formatUGX(order.deliveryFee)})</p>
+                {order.trackingNumber ? <p className="mt-1">Tracking: <span className="font-mono text-[#0A0A0A]">{order.trackingNumber}</span>{order.courier ? ` (${order.courier})` : ""}</p> : null}
+                {order.deliveryNote ? <p className="mt-1">Delivery note: <span className="text-stone-700">{order.deliveryNote}</span></p> : null}
+                {order.cancelReason ? <p className="mt-1">Cancel reason: <span className="text-red-700">{order.cancelReason}</span></p> : null}
+                {order.refundAmount !== null && order.refundAmount !== undefined ? (
+                  <p className="mt-1">Refund: <span className="font-medium text-red-700">{formatUGX(order.refundAmount)}</span>{order.refundedAt ? ` on ${formatAdminDateTime(order.refundedAt)}` : ""}</p>
+                ) : null}
               </dd>
             </div>
           </dl>
@@ -276,7 +289,17 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
           paymentStatus={order.paymentStatus}
           canUpdate={canUpdate}
           canDelete={canDelete}
+          trackingNumber={order.trackingNumber}
+          courier={order.courier}
+          deliveryNote={order.deliveryNote}
+          cancelReason={order.cancelReason}
+          refundAmount={order.refundAmount}
+          total={order.total}
         />
+      </div>
+
+      <div className="mt-6">
+        <OrderNotes orderId={order.id} />
       </div>
 
       <section className="mt-6 rounded-2xl border border-[#e7e1d8] bg-white p-5 shadow-sm sm:p-6">

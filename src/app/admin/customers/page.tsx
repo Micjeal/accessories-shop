@@ -40,16 +40,18 @@ export default async function AdminCustomersPage() {
         email: true,
         phone: true,
         isActive: true,
+        emailVerifiedAt: true,
         createdAt: true,
         updatedAt: true,
         role: { select: { id: true, name: true } },
+        _count: { select: { orders: true } },
       },
     }),
   ]);
 
   return (
     <UsersManager
-      users={users}
+      users={users.map((u) => ({ ...u, orderCount: u._count.orders }))}
       roles={roles}
       currentUserId={user.id}
       canCreate={false}

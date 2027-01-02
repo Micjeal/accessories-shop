@@ -170,6 +170,7 @@ function LoginFormPanel({ active, onSwitch }: { active: boolean; onSwitch: () =>
   const [otpStep, setOtpStep] = useState(false);
   const [otp, setOtp] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingNeonUser, setPendingNeonUser] = useState<{ email: string; name?: string | null } | null>(null);
   const tabIndex = active ? 0 : -1;
 
   function destinationForRole(roleName?: string) {
@@ -191,28 +192,47 @@ function LoginFormPanel({ active, onSwitch }: { active: boolean; onSwitch: () =>
 
   useEffect(() => {
     if (!active) return;
-    // After OAuth redirect, Neon Auth may have a session to sync into our app session.
+    // After OAuth redirect, Neon Auth may have a session. Do NOT auto-complete:
+    // wait for the user to click "Continue" so sign-in is explicit.
     let cancelled = false;
     (async () => {
       try {
         const session = await neonAuthClient.getSession();
         const user = (session as any)?.data?.user ?? (session as any)?.user;
         if (!user?.email || cancelled) return;
-        setNeonPending("sync");
-        setNotice("Completing sign-in...");
-        const data = await syncNeonSession();
-        if (cancelled) return;
-        router.replace(destinationForRole(data?.role?.name));
-        router.refresh();
+        setPendingNeonUser({ email: String(user.email), name: user.name ?? null });
+        setNotice(`Google sign-in is ready for ${String(user.email)}. Click Continue to finish.`);
       } catch {
         // No Neon session to sync; ignore.
-      } finally {
-        if (!cancelled) setNeonPending(null);
       }
     })();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
+
+  async function continueNeonSignIn() {
+    setError(null); setNotice(null);
+    setNeonPending("sync");
+    try {
+      const data = await syncNeonSession();
+      router.replace(destinationForRole(data?.role?.name));
+      router.refresh();
+    } catch (e: any) {
+      setError(e?.message || "Could not complete sign-in.");
+    } finally {
+      setNeonPending(null);
+    }
+  }
+
+  async function cancelNeonSignIn() {
+    setError(null); setNotice(null);
+    setPendingNeonUser(null);
+    try {
+      await (neonAuthClient as any).signOut?.();
+    } catch {
+      // ignore
+    }
+  }
 
   async function handleGoogle() {
     setError(null); setNotice(null);
@@ -235,7 +255,7 @@ function LoginFormPanel({ active, onSwitch }: { active: boolean; onSwitch: () =>
       const result = await (neonAuthClient as any).emailOtp.sendVerificationOtp({ email: clean, type: "sign-in" });
       if (result?.error) throw new Error(result.error.message || "Could not send code.");
       setOtpStep(true);
-      setNotice("We sent a sign-in code to your email.");
+      setNotice(`We sent a sign-in code to ${clean}. Enter it below to continue.`);
     } catch (e: any) {
       setError(e?.message || "Could not send email code.");
     } finally {
@@ -246,7 +266,8 @@ function LoginFormPanel({ active, onSwitch }: { active: boolean; onSwitch: () =>
   async function verifyEmailCode() {
     setError(null); setNotice(null);
     const clean = email.trim().toLowerCase();
-    if (!clean || !otp.trim()) { setError("Enter your email and the code."); return; }
+    if (!clean || !EMAIL_RE.test(clean)) { setError("Enter a valid email address first."); return; }
+    if (!otp.trim()) { setError("Enter the code from your email."); return; }
     setNeonPending("otp-verify");
     try {
       const result = await (neonAuthClient as any).signIn.emailOtp({ email: clean, otp: otp.trim() });
@@ -301,7 +322,12 @@ function LoginFormPanel({ active, onSwitch }: { active: boolean; onSwitch: () =>
           <TextInput id="login-email" name="email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" tabIndex={tabIndex} disabled={pending} />
         </div>
         <div>
-          <FieldLabel htmlFor="login-password">Password</FieldLabel>
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <FieldLabel htmlFor="login-password">Password</FieldLabel>
+            <Link href="/forgot-password" tabIndex={tabIndex} className="text-xs font-medium text-[#8B7332] underline decoration-[#d8caa8] underline-offset-4 hover:text-[#6f5a24]">
+              Forgot password?
+            </Link>
+          </div>
           <PasswordInput id="login-password" name="password" value={password} onChange={setPassword} placeholder="Your password" autoComplete="current-password" disabled={pending} tabIndex={tabIndex} />
         </div>
         <button type="submit" tabIndex={tabIndex} disabled={pending || !active || !!neonPending} className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#0D0C0A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2a2520] disabled:cursor-not-allowed disabled:opacity-60">
@@ -316,23 +342,49 @@ function LoginFormPanel({ active, onSwitch }: { active: boolean; onSwitch: () =>
           <div className="h-px flex-1 bg-[#E8E2D5]" />
         </div>
         {notice ? <p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p> : null}
+
+        {pendingNeonUser ? (
+          <div className="mt-4 rounded-2xl border border-[#D9D1C2] bg-[#FAF7F0] p-4">
+            <p className="text-sm font-medium text-[#0D0C0A]">Google sign-in ready</p>
+            <p className="mt-1 text-sm text-stone-600">{pendingNeonUser.email}</p>
+            <p className="mt-2 text-xs text-stone-500">Click Continue to finish signing in to this shop account.</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" tabIndex={tabIndex} onClick={() => void continueNeonSignIn()} disabled={!active || !!neonPending} className="inline-flex h-10 items-center justify-center rounded-full bg-[#0D0C0A] px-4 text-sm font-medium text-white disabled:opacity-60">
+                {neonPending === "sync" ? "Continuing..." : "Continue"}
+              </button>
+              <button type="button" tabIndex={tabIndex} onClick={() => void cancelNeonSignIn()} disabled={!active || !!neonPending} className="inline-flex h-10 items-center justify-center rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-stone-700 disabled:opacity-60">
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : null}
+
         <div className="mt-4 grid gap-3">
-          <button type="button" tabIndex={tabIndex} onClick={() => void handleGoogle()} disabled={!active || pending || !!neonPending} className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-[#0D0C0A] transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="button" tabIndex={tabIndex} onClick={() => void handleGoogle()} disabled={!active || pending || !!neonPending || !!pendingNeonUser} className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-[#0D0C0A] transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-60">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4"><path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.3-1 2.4-2.1 3.1v2.6h3.4c2-1.8 3-4.5 3-7.5Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.4-2.6c-.9.6-2.1 1-3.3 1-2.6 0-4.8-1.8-5.6-4.2H2.9v2.7A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.8A6 6 0 0 1 6.1 12c0-.6.1-1.2.3-1.8V7.5H2.9A10 10 0 0 0 2 12c0 1.6.4 3.1 1 4.5l3.4-2.7Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9C16.9 2.9 14.7 2 12 2A10 10 0 0 0 2.9 7.5l3.5 2.7c.8-2.4 3-4.2 5.6-4.2Z"/></svg>
-            {neonPending === "google" || neonPending === "sync" ? "Connecting..." : "Continue with Google"}
+            {neonPending === "google" ? "Connecting..." : "Continue with Google"}
           </button>
 
           {!otpStep ? (
-            <button type="button" tabIndex={tabIndex} onClick={() => void sendEmailCode()} disabled={!active || pending || !!neonPending} className="inline-flex h-12 w-full items-center justify-center rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-[#0D0C0A] transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-60">
-              {neonPending === "otp-send" ? "Sending code..." : "Email me a sign-in code"}
-            </button>
+            <div className="rounded-2xl border border-[#E8E2D5] bg-white p-4">
+              <p className="text-sm font-medium text-[#0D0C0A]">Sign in with email code</p>
+              <p className="mt-1 text-xs text-stone-500">Enter your email address above first, then we&apos;ll send a code.</p>
+              <div className="mt-3">
+                <button type="button" tabIndex={tabIndex} onClick={() => void sendEmailCode()} disabled={!active || pending || !!neonPending} className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-[#0D0C0A] transition hover:bg-[#FAF7F0] disabled:cursor-not-allowed disabled:opacity-60">
+                  {neonPending === "otp-send" ? "Sending code..." : "Email me a sign-in code"}
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="rounded-2xl border border-[#E8E2D5] bg-[#FAF7F0] p-4">
-              <label htmlFor="login-otp" className="mb-1.5 block text-sm font-medium text-[#2b2722]">Email code</label>
+              <p className="text-sm font-medium text-[#0D0C0A]">Enter email code</p>
+              <p className="mt-1 text-xs text-stone-600">Code sent to <span className="font-medium text-[#0D0C0A]">{email.trim().toLowerCase()}</span></p>
+              <label htmlFor="login-otp" className="mt-3 mb-1.5 block text-sm font-medium text-[#2b2722]">Email code</label>
               <input id="login-otp" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="Enter the code from your email" className="h-12 w-full rounded-xl border border-[#D9D1C2] bg-white px-4 text-sm text-[#0D0C0A] outline-none transition placeholder:text-stone-400 focus:border-[#8B7332] focus:ring-2 focus:ring-[#8B7332]/12" />
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => void verifyEmailCode()} disabled={!active || !!neonPending} className="inline-flex h-10 items-center justify-center rounded-full bg-[#0D0C0A] px-4 text-sm font-medium text-white disabled:opacity-60">{neonPending === "otp-verify" ? "Verifying..." : "Verify code"}</button>
                 <button type="button" onClick={() => void sendEmailCode()} disabled={!active || !!neonPending} className="inline-flex h-10 items-center justify-center rounded-full border border-[#D9D1C2] bg-white px-4 text-sm font-medium text-stone-700 disabled:opacity-60">Resend</button>
+                <button type="button" onClick={() => { setOtpStep(false); setOtp(""); setNotice(null); }} disabled={!active || !!neonPending} className="inline-flex h-10 items-center justify-center rounded-full px-2 text-sm font-medium text-stone-600 underline decoration-[#d8caa8] underline-offset-4 disabled:opacity-60">Change email</button>
               </div>
             </div>
           )}
@@ -369,7 +421,8 @@ function RegisterFormPanel({ active, onSwitch }: { active: boolean; onSwitch: ()
       const response = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, phone, password }) });
       const data = await response.json().catch(() => null);
       if (!response.ok) { setError(typeof data?.error === "string" ? data.error : "Unable to create your account. Please try again."); return; }
-      router.replace("/");
+      // Land on the profile page so new users see the email-verification prompt.
+      router.replace(data?.emailVerified === false ? "/account/profile" : "/");
       router.refresh();
     } catch {
       setError("Network error. Please check your connection and try again.");

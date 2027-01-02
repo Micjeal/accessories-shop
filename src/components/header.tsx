@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getNavCategories } from "@/lib/catalog";
-import { getStoreSettings } from "@/lib/settings";
+import { getLiveAnnouncement, getStoreSettings, type NavLink } from "@/lib/settings";
 import { AccountDropdown } from "@/components/account-dropdown";
 import { SearchForm } from "@/components/search-form";
 import { CartLink } from "@/components/cart-link";
@@ -55,6 +55,7 @@ function HeaderShell({
   deliverLabel,
   userName,
   isLoggedIn,
+  navLinks = [],
 }: {
   children: ReactNode;
   categories: { name: string; slug: string }[];
@@ -65,6 +66,7 @@ function HeaderShell({
   deliverLabel: string;
   userName?: string | null;
   isLoggedIn: boolean;
+  navLinks?: NavLink[];
 }) {
   const navCategories = dedupeCategories(categories).slice(0, 8);
   return (
@@ -97,8 +99,8 @@ function HeaderShell({
 
         <div className="border-t border-[#e7e1d8]">
           <div className="flex items-center gap-3 py-3">
-            <NavDrawer categories={navCategories} userName={userName} isLoggedIn={isLoggedIn} />
-            <CategoryStrip categories={navCategories} />
+            <NavDrawer categories={navCategories} extraLinks={navLinks} userName={userName} isLoggedIn={isLoggedIn} />
+            <CategoryStrip categories={navCategories} extraLinks={navLinks} />
           </div>
         </div>
       </div>
@@ -120,11 +122,12 @@ export async function Header() {
   const storeName = settings?.storeName || "Accessories Shop";
   const tagline = settings?.tagline;
   const logoUrl = settings?.logoUrl || "/icons/logo/access-logo.jpeg";
-  const announcement = settings?.announcementActive ? settings?.announcement : null;
+  const announcement = settings ? getLiveAnnouncement(settings) : null;
+  const navLinks = settings?.navLinks ?? [];
   const deliverLabel = defaultAddress?.city ? [defaultAddress.city, defaultAddress.area].filter(Boolean).join(", ") : "Kampala, Uganda";
 
   return (
-    <HeaderShell categories={categories} storeName={storeName} tagline={tagline} logoUrl={logoUrl} announcement={announcement} deliverLabel={deliverLabel} userName={user?.name} isLoggedIn={Boolean(user)}>
+    <HeaderShell categories={categories} storeName={storeName} tagline={tagline} logoUrl={logoUrl} announcement={announcement} deliverLabel={deliverLabel} userName={user?.name} isLoggedIn={Boolean(user)} navLinks={navLinks}>
       <Link
         href="/"
         className="hidden rounded-full px-3 py-2 text-sm font-medium text-stone-700 transition-colors hover:text-[#0D0C0A] lg:inline-flex"

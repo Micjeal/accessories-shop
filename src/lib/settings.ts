@@ -16,6 +16,9 @@ export type StoreSettingsData = {
   currency: string;
   announcement: string | null;
   announcementActive: boolean;
+  announcementStartsAt: Date | null;
+  announcementEndsAt: Date | null;
+  navLinks: { label: string; href: string }[] | null;
   deliveryFee: number;
   deliveryKampalaFee: number | null;
   deliveryUpcountryFee: number | null;
@@ -55,6 +58,9 @@ const DEFAULTS: StoreSettingsData = {
   currency: "UGX",
   announcement: null,
   announcementActive: false,
+  announcementStartsAt: null,
+  announcementEndsAt: null,
+  navLinks: null,
   deliveryFee: 0,
   deliveryKampalaFee: null,
   deliveryUpcountryFee: null,
@@ -80,6 +86,33 @@ const DEFAULTS: StoreSettingsData = {
   termsPolicy: null,
 };
 
+export type NavLink = { label: string; href: string };
+
+export function normalizeNavLinks(value: unknown): NavLink[] | null {
+  if (!Array.isArray(value)) return null;
+  const links: NavLink[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const label = typeof (entry as any).label === "string" ? (entry as any).label.trim() : "";
+    const href = typeof (entry as any).href === "string" ? (entry as any).href.trim() : "";
+    if (!label || !href || label.length > 60 || href.length > 300) continue;
+    const isInternal = href.startsWith("/") && !href.startsWith("//");
+    const isExternal = /^https?:\/\//i.test(href);
+    if (!isInternal && !isExternal) continue;
+    links.push({ label, href });
+    if (links.length >= 10) break;
+  }
+  return links.length > 0 ? links : null;
+}
+
+/** Announcement is live only when enabled, has text, and is inside its optional schedule window. */
+export function getLiveAnnouncement(settings: Pick<StoreSettingsData, "announcement" | "announcementActive" | "announcementStartsAt" | "announcementEndsAt">, now = new Date()): string | null {
+  if (!settings.announcementActive || !settings.announcement?.trim()) return null;
+  if (settings.announcementStartsAt && now < settings.announcementStartsAt) return null;
+  if (settings.announcementEndsAt && now > settings.announcementEndsAt) return null;
+  return settings.announcement;
+}
+
 export type DeliveryZone = "KAMPALA" | "UPCOUNTRY";
 
 export function computeDeliveryFee(settings: Pick<StoreSettingsData, "deliveryFee" | "deliveryKampalaFee" | "deliveryUpcountryFee" | "freeDeliveryThreshold">, subtotalAfterDiscount: number, zone?: string | null): { deliveryFee: number; deliveryZone: DeliveryZone | null } {
@@ -104,6 +137,7 @@ export async function getStoreSettings(): Promise<StoreSettingsData> {
     const row = await prisma.storeSettings.findUnique({ where: { id: "default" } });
     if (!row) return DEFAULTS;
     return { ...DEFAULTS, ...row,
+      navLinks: normalizeNavLinks(row.navLinks),
       storeName: row.storeName || DEFAULTS.storeName,
       deliveryFee: Number.isInteger(row.deliveryFee) && row.deliveryFee >= 0 ? row.deliveryFee : 0,
       currency: row.currency || "UGX",

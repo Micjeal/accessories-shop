@@ -105,24 +105,26 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   const secret = getAuthSecret();
 
   let userId: string;
+  let tokenIssuedAt: number | null = null;
   try {
     const { payload } = await jwtVerify(token, secret, { algorithms: ["HS256"] });
     if (typeof payload.sub !== "string" || payload.sub.length === 0) {
       return null;
     }
     userId = payload.sub;
+    tokenIssuedAt = typeof payload.iat === "number" ? payload.iat : null;
   } catch {
     return null;
   }
 
-  return findSessionUserById(userId);
+  return findSessionUserById(userId, tokenIssuedAt);
 }
 
 /**
  * Loads an active user with role + permission names, shaped for the session.
  * Returns null when the user does not exist or is inactive. Never selects passwordHash.
  */
-export async function findSessionUserById(userId: string): Promise<SessionUser | null> {
+export async function findSessionUserById(userId: string, tokenIssuedAt?: number | null): Promise<SessionUser | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -131,6 +133,7 @@ export async function findSessionUserById(userId: string): Promise<SessionUser |
       email: true,
       phone: true,
       isActive: true,
+      passwordChangedAt: true,
       role: {
         select: {
           id: true,
@@ -148,6 +151,12 @@ export async function findSessionUserById(userId: string): Promise<SessionUser |
   });
 
   if (!user || !user.isActive) return null;
+
+  // Invalidate sessions issued before a password change/reset.
+  if (user.passwordChangedAt && tokenIssuedAt) {
+    const changedAtSeconds = Math.floor(user.passwordChangedAt.getTime() / 1000);
+    if (tokenIssuedAt < changedAtSeconds) return null;
+  }
 
   return {
     id: user.id,

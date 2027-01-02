@@ -15,6 +15,8 @@ export type NewVariantInput = {
   /** null means "auto-generate"; a non-empty string is used verbatim. */
   sku: string | null;
   isActive: boolean;
+  /** null = use the default low-stock threshold. */
+  lowStockThreshold: number | null;
 };
 
 /** Partial update for an existing variant; omitted fields keep current values. */
@@ -27,6 +29,8 @@ export type ExistingVariantUpdate = {
   /** undefined = keep current SKU; null = auto-generate a new one. */
   sku?: string | null;
   isActive?: boolean;
+  /** undefined = keep current; null = clear (use default threshold). */
+  lowStockThreshold?: number | null;
 };
 
 export type VariantUpdateInput = ExistingVariantUpdate | NewVariantInput;
@@ -121,6 +125,14 @@ function parseSlugField(value: unknown): string | null {
     throw new AdminError("Slug must contain at least one letter or number", 400);
   }
   return normalized;
+}
+
+function parseLowStockThreshold(value: unknown, variantNumber: number): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > MAX_STOCK) {
+    throw new AdminError(`Variant ${variantNumber} low-stock threshold must be a non-negative whole number`, 400);
+  }
+  return value;
 }
 
 function parseSkuField(value: unknown, variantNumber: number): string | null {
@@ -249,6 +261,9 @@ function parseVariantList(
       if (entry.isActive !== undefined) {
         update.isActive = booleanValue(entry.isActive, `Variant ${n} active status`);
       }
+      if (entry.lowStockThreshold !== undefined) {
+        update.lowStockThreshold = parseLowStockThreshold(entry.lowStockThreshold, n);
+      }
       return update;
     }
 
@@ -260,6 +275,10 @@ function parseVariantList(
       sku: entry.sku === undefined ? null : parseSkuField(entry.sku, n),
       isActive:
         entry.isActive === undefined ? true : booleanValue(entry.isActive, `Variant ${n} active status`),
+      lowStockThreshold:
+        entry.lowStockThreshold === undefined
+          ? null
+          : parseLowStockThreshold(entry.lowStockThreshold, n),
     };
     return variant;
   });

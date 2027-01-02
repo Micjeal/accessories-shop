@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-type Props = { searchParams: Promise<{ status?: string }> };
+type Props = { searchParams: Promise<{ status?: string; page?: string }> };
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 type Status = (typeof STATUSES)[number];
@@ -42,24 +42,34 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
 
   const params = await searchParams;
   const statusFilter = isStatus(params.status) ? params.status : undefined;
+  const page = Math.max(1, Number(params.page || "1") || 1);
+  const take = 25;
+  const skip = (page - 1) * take;
+  const where = statusFilter ? { status: statusFilter } : undefined;
 
-  const reviews = await prisma.review.findMany({
-    where: statusFilter ? { status: statusFilter } : undefined,
-    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-    take: 200,
-    select: {
-      id: true,
-      rating: true,
-      title: true,
-      comment: true,
-      status: true,
-      createdAt: true,
-      updatedAt: true,
-      orderId: true,
-      product: { select: { name: true, slug: true } },
-      user: { select: { name: true, email: true } },
-    },
-  });
+  const [reviews, total] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      take,
+      skip,
+      select: {
+        id: true,
+        rating: true,
+        title: true,
+        comment: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        orderId: true,
+        product: { select: { name: true, slug: true } },
+        user: { select: { name: true, email: true } },
+      },
+    }),
+    prisma.review.count({ where }),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(total / take));
+  const baseHref = (p: number) => statusFilter ? `/admin/reviews?status=${statusFilter}&page=${p}` : `/admin/reviews?page=${p}`;
 
   return (
     <div>
@@ -133,6 +143,15 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-3 text-sm text-stone-600">
+        <p>Showing {reviews.length === 0 ? 0 : skip + 1}-{skip + reviews.length} of {total}</p>
+        <div className="flex gap-2">
+          {page > 1 ? <Link href={baseHref(page - 1)} className="rounded-lg border border-[#d8d0c2] bg-white px-3 py-1.5">Previous</Link> : <span className="rounded-lg border border-[#ece7de] px-3 py-1.5 text-stone-400">Previous</span>}
+          <span className="px-2 py-1.5">Page {page} / {totalPages}</span>
+          {page < totalPages ? <Link href={baseHref(page + 1)} className="rounded-lg border border-[#d8d0c2] bg-white px-3 py-1.5">Next</Link> : <span className="rounded-lg border border-[#ece7de] px-3 py-1.5 text-stone-400">Next</span>}
         </div>
       </div>
     </div>

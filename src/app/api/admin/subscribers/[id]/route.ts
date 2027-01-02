@@ -1,24 +1,20 @@
 import { NextResponse } from "next/server";
-import { requirePermission } from "@/lib/auth";
-import { AdminError } from "@/lib/admin";
-import { adminErrorResponse, readJsonObject } from "@/lib/admin-api";
 import { prisma } from "@/lib/db";
+import { requirePermission } from "@/lib/auth";
+import { adminErrorResponse, readJsonObject } from "@/lib/admin-api";
+import { logAudit } from "@/lib/audit";
 
-type RouteParams = { params: Promise<{ id: string }> };
-
-export async function PATCH(request: Request, { params }: RouteParams) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    await requirePermission("marketing:manage");
+    const actor = await requirePermission("marketing:manage");
     const { id } = await params;
     const body = await readJsonObject(request);
-    if (typeof body.isActive !== "boolean") {
-      throw new AdminError("isActive must be a boolean.", 400);
-    }
-    const existing = await prisma.newsletterSubscriber.findUnique({ where: { id }, select: { id: true } });
-    if (!existing) throw new AdminError("Subscriber not found.", 404);
-    const subscriber = await prisma.newsletterSubscriber.update({ where: { id }, data: { isActive: body.isActive }, select: { id: true, email: true, isActive: true } });
-    return NextResponse.json({ subscriber });
-  } catch (error) {
-    return adminErrorResponse(error, "Update subscriber error");
+    const isActive = typeof body.isActive === "boolean" ? body.isActive : undefined;
+    if (isActive === undefined) return NextResponse.json({ error: "isActive is required." }, { status: 400 });
+    const item = await prisma.newsletterSubscriber.update({ where: { id }, data: { isActive } });
+    await logAudit({ actorUserId: actor.id, actorEmail: actor.email, action: "subscriber.update", entityType: "NewsletterSubscriber", entityId: id, details: { isActive } });
+    return NextResponse.json({ item });
+  } catch (e) {
+    return adminErrorResponse(e, "admin.subscribers.update");
   }
 }

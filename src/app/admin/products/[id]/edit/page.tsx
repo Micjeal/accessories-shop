@@ -72,6 +72,7 @@ export default async function AdminEditProductPage({ params }: AdminEditProductP
             size: true,
             price: true,
             stock: true,
+            lowStockThreshold: true,
             sku: true,
             isActive: true,
           },
@@ -83,7 +84,7 @@ export default async function AdminEditProductPage({ params }: AdminEditProductP
       },
     }),
     prisma.category.findMany({
-      orderBy: { name: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: { id: true, name: true },
     }),
   ]);
@@ -110,6 +111,8 @@ export default async function AdminEditProductPage({ params }: AdminEditProductP
       size: variant.size,
       price: String(variant.price),
       stock: String(variant.stock),
+      lowStockThreshold:
+        variant.lowStockThreshold === null ? "" : String(variant.lowStockThreshold),
       sku: variant.sku ?? "",
       isActive: variant.isActive,
     })),

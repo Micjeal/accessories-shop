@@ -33,9 +33,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     const hasStatus = "status" in body && body.status !== undefined;
     const hasPayment = "paymentStatus" in body && body.paymentStatus !== undefined;
+    const fulfillmentKeys = ["trackingNumber", "courier", "deliveryNote", "cancelReason", "refundAmount", "restock"] as const;
+    const hasFulfillment = fulfillmentKeys.some((key) => key in body && body[key] !== undefined);
 
-    if (!hasStatus && !hasPayment) {
-      throw new AdminError("Provide a status or paymentStatus to update", 400);
+    if (!hasStatus && !hasPayment && !hasFulfillment) {
+      throw new AdminError("Provide a status, paymentStatus, or fulfillment field to update", 400);
     }
 
     let nextStatus: UpdatableOrderStatus | undefined;
@@ -60,6 +62,53 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       nextPaymentStatus = body.paymentStatus;
     }
 
+    // --- fulfillment fields ---
+    const fulfillment: {
+      trackingNumber?: string | null;
+      courier?: string | null;
+      deliveryNote?: string | null;
+      cancelReason?: string | null;
+      refundAmount?: number | null;
+      restock?: boolean;
+    } = {};
+
+    const optionalText = (key: string, max: number): string | null | undefined => {
+      if (!(key in body) || body[key] === undefined) return undefined;
+      const value = body[key];
+      if (value === null) return null;
+      if (typeof value !== "string") throw new AdminError(`${key} must be text`, 400);
+      const trimmed = value.trim();
+      if (trimmed.length > max) throw new AdminError(`${key} must be at most ${max} characters`, 400);
+      return trimmed.length > 0 ? trimmed : null;
+    };
+
+    const trackingNumber = optionalText("trackingNumber", 120);
+    if (trackingNumber !== undefined) fulfillment.trackingNumber = trackingNumber;
+    const courier = optionalText("courier", 120);
+    if (courier !== undefined) fulfillment.courier = courier;
+    const deliveryNote = optionalText("deliveryNote", 1000);
+    if (deliveryNote !== undefined) fulfillment.deliveryNote = deliveryNote;
+    const cancelReason = optionalText("cancelReason", 500);
+    if (cancelReason !== undefined) fulfillment.cancelReason = cancelReason;
+
+    if ("refundAmount" in body && body.refundAmount !== undefined) {
+      const value = body.refundAmount;
+      if (value === null) {
+        fulfillment.refundAmount = null;
+      } else {
+        const amount = Number(value);
+        if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000_000) {
+          throw new AdminError("refundAmount must be a non-negative whole number", 400);
+        }
+        fulfillment.refundAmount = amount;
+      }
+    }
+
+    if ("restock" in body && body.restock !== undefined) {
+      if (typeof body.restock !== "boolean") throw new AdminError("restock must be true or false", 400);
+      fulfillment.restock = body.restock;
+    }
+
     const result = await prisma.$transaction(
       async (tx) => {
         const order = await tx.order.findUnique({
@@ -82,9 +131,14 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           );
         }
 
+        if (fulfillment.refundAmount !== undefined && fulfillment.refundAmount !== null && fulfillment.refundAmount > order.total) {
+          throw new AdminError(`refundAmount cannot exceed the order total (${order.total}).`, 400);
+        }
+
         let stockRestored = false;
         let discountUsageRestored = false;
         let statusChanged = false;
+        const shouldRestock = fulfillment.restock !== false;
 
         if (nextStatus === "CANCELLED" && order.status !== "CANCELLED") {
           // Guarded transition: only the transaction that actually flips the
@@ -97,12 +151,14 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
           if (claimed.count === 1) {
             statusChanged = true;
-            for (const item of order.items) {
-              if (item.variantId) {
-                await tx.productVariant.updateMany({
-                  where: { id: item.variantId },
-                  data: { stock: { increment: item.quantity } },
-                });
+            if (shouldRestock) {
+              for (const item of order.items) {
+                if (item.variantId) {
+                  await tx.productVariant.updateMany({
+                    where: { id: item.variantId },
+                    data: { stock: { increment: item.quantity } },
+                  });
+                }
               }
             }
             // Restore discount usage exactly once (same guarded transition).
@@ -115,9 +171,9 @@ export async function PATCH(request: Request, { params }: RouteParams) {
               });
               discountUsageRestored = restored.count === 1;
             }
-            stockRestored = true;
+            const cancelNote = cancelReason ?? null;
             await tx.orderStatusHistory.create({
-              data: { orderId: id, fromStatus: order.status, toStatus: "CANCELLED", changedById: admin.id, note: "Cancelled by admin" },
+              data: { orderId: id, fromStatus: order.status, toStatus: "CANCELLED", changedById: admin.id, note: cancelNote ? `Cancelled by admin: ${cancelNote}` : "Cancelled by admin" },
             });
           } else {
             // Another request cancelled it first; just apply payment status.
@@ -139,6 +195,29 @@ export async function PATCH(request: Request, { params }: RouteParams) {
               });
             }
           }
+        }
+
+        // --- apply fulfillment columns ---
+        const fulfillmentData: {
+          trackingNumber?: string | null;
+          courier?: string | null;
+          deliveryNote?: string | null;
+          cancelReason?: string | null;
+          refundAmount?: number | null;
+          refundedAt?: Date | null;
+        } = {};
+        if (fulfillment.trackingNumber !== undefined) fulfillmentData.trackingNumber = fulfillment.trackingNumber;
+        if (fulfillment.courier !== undefined) fulfillmentData.courier = fulfillment.courier;
+        if (fulfillment.deliveryNote !== undefined) fulfillmentData.deliveryNote = fulfillment.deliveryNote;
+        if (fulfillment.cancelReason !== undefined) fulfillmentData.cancelReason = fulfillment.cancelReason;
+        if (fulfillment.refundAmount !== undefined) {
+          fulfillmentData.refundAmount = fulfillment.refundAmount;
+          fulfillmentData.refundedAt = fulfillment.refundAmount === null ? null : (order.refundedAt ?? new Date());
+        } else if (nextPaymentStatus === "REFUNDED" && order.paymentStatus !== "REFUNDED") {
+          fulfillmentData.refundedAt = order.refundedAt ?? new Date();
+        }
+        if (Object.keys(fulfillmentData).length > 0) {
+          await tx.order.update({ where: { id }, data: fulfillmentData });
         }
 
         const updated = await tx.order.findUniqueOrThrow({

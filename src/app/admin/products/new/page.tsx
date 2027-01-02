@@ -24,7 +24,7 @@ const emptyInitial: ProductFormInitial = {
   attributes: [],
   isActive: true,
   isFeatured: false,
-  variants: [{ color: "", size: "", price: "", stock: "0", sku: "", isActive: true }],
+  variants: [{ color: "", size: "", price: "", stock: "0", lowStockThreshold: "", sku: "", isActive: true }],
 };
 
 export default async function AdminNewProductPage() {
@@ -44,7 +44,7 @@ export default async function AdminNewProductPage() {
   }
 
   const categories = await prisma.category.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: { id: true, name: true },
   });
 

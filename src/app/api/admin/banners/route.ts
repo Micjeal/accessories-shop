@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 import { adminErrorResponse, readJsonObject } from "@/lib/admin-api";
 import { prisma } from "@/lib/db";
@@ -10,6 +11,7 @@ export async function POST(request: Request) {
     const body = await readJsonObject(request);
     const data = parseBannerInput(body);
     const banner = await prisma.banner.create({ data });
+    revalidateTag("catalog", "max");
     return NextResponse.json({ banner }, { status: 201 });
   } catch (error) {
     return adminErrorResponse(error, "Create banner error");

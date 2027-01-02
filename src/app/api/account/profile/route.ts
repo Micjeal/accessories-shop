@@ -10,7 +10,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const profile = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { id: true, name: true, email: true, phone: true, createdAt: true, role: { select: { name: true } } },
+    select: { id: true, name: true, email: true, phone: true, createdAt: true, emailVerifiedAt: true, role: { select: { name: true } } },
   });
   if (!profile) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   return NextResponse.json({ profile });
@@ -29,7 +29,7 @@ export async function PATCH(request: Request) {
   const profile = await prisma.user.update({
     where: { id: user.id },
     data: { name, phone },
-    select: { id: true, name: true, email: true, phone: true, createdAt: true, role: { select: { name: true } } },
+    select: { id: true, name: true, email: true, phone: true, createdAt: true, emailVerifiedAt: true, role: { select: { name: true } } },
   });
   return NextResponse.json({ profile });
 }

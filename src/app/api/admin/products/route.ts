@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 import { adminErrorResponse, readJsonObject } from "@/lib/admin-api";
 import { parseProductCreateInput } from "@/lib/admin-product-input";
@@ -10,6 +11,7 @@ export async function POST(request: Request) {
     const body = await readJsonObject(request);
     const input = parseProductCreateInput(body);
     const product = await createProduct(input);
+    revalidateTag("catalog", "max");
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     return adminErrorResponse(error, "Create product error");

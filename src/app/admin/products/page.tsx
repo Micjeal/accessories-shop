@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { formatUGX } from "@/lib/format";
-import { ProductImage } from "@/components/product-image";
 import { AdminForbidden } from "@/components/admin/admin-forbidden";
+import { ProductsTable } from "@/components/admin/products-table";
+import { CsvTools } from "@/components/admin/csv-tools";
 
 export const metadata: Metadata = {
   title: "Admin Products | Accessories Shop",
@@ -54,7 +54,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
 
   const [categories, totalCount, products] = await Promise.all([
     prisma.category.findMany({
-      orderBy: { name: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: { id: true, name: true },
     }),
     prisma.product.count({ where }),
@@ -70,6 +70,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
         price: true,
         imageUrl: true,
         isActive: true,
+        isFeatured: true,
         category: { select: { id: true, name: true } },
         variants: { select: { stock: true } },
       },
@@ -155,6 +156,8 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
         ) : null}
       </form>
 
+      <CsvTools kind="products" />
+
       {products.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-12 text-center">
           <p className="text-base font-medium text-[#0A0A0A]">No products found.</p>
@@ -165,91 +168,21 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
           </p>
         </div>
       ) : (
-        <div className="mt-6 overflow-hidden rounded-2xl border border-[#e7e1d8] bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#e7e1d8] text-sm">
-              <thead className="bg-[#FAF7F2] text-left text-xs uppercase tracking-wider text-stone-500">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Image</th>
-                  <th className="px-4 py-3 font-medium">Product</th>
-                  <th className="px-4 py-3 font-medium">Category</th>
-                  <th className="px-4 py-3 text-right font-medium">Price</th>
-                  <th className="px-4 py-3 text-right font-medium">Total stock</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#efe9df]">
-                {products.map((product) => {
-                  const totalStock = product.variants.reduce(
-                    (sum, variant) => sum + variant.stock,
-                    0,
-                  );
-                  return (
-                    <tr
-                      key={product.id}
-                      data-product-id={product.id}
-                      className="hover:bg-[#FAF7F2]"
-                    >
-                      <td className="px-4 py-3">
-                        <ProductImage
-                          imageUrl={product.imageUrl}
-                          name={product.name}
-                          categoryName={product.category.name}
-                          className="h-11 w-11 rounded-lg border border-[#e7e1d8]"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-[#0A0A0A]">{product.name}</p>
-                        <p className="mt-0.5 font-mono text-xs text-stone-500">
-                          {product.slug}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3 text-stone-600">{product.category.name}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-[#0A0A0A]">
-                        {formatUGX(product.price)}
-                      </td>
-                      <td
-                        className={`whitespace-nowrap px-4 py-3 text-right font-semibold ${
-                          totalStock === 0
-                            ? "text-red-600"
-                            : totalStock <= 3
-                              ? "text-[#8a6722]"
-                              : "text-[#0A0A0A]"
-                        }`}
-                      >
-                        {totalStock}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            product.isActive
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-stone-200 text-stone-700"
-                          }`}
-                        >
-                          {product.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        {canUpdate ? (
-                          <Link
-                            href={`/admin/products/${product.id}/edit`}
-                            className="text-xs font-semibold text-[#8a6722] hover:underline"
-                          >
-                            Edit
-                          </Link>
-                        ) : (
-                          <span className="text-xs text-stone-400">â€”</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <ProductsTable
+          canUpdate={canUpdate}
+          categories={categories}
+          products={products.map((product) => ({
+            id: product.id,
+            name: product.name,
+            slug: product.slug,
+            price: product.price,
+            imageUrl: product.imageUrl,
+            isActive: product.isActive,
+            isFeatured: product.isFeatured,
+            totalStock: product.variants.reduce((sum, variant) => sum + variant.stock, 0),
+            category: product.category,
+          }))}
+        />
       )}
 
       {totalPages > 1 ? (

@@ -8,6 +8,32 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [showMediaPicker, setShowMediaPicker] = useState(false);
+  const [mediaUrls, setMediaUrls] = useState<string[] | null>(null);
+
+  async function toggleMediaPicker() {
+    const next = !showMediaPicker;
+    setShowMediaPicker(next);
+    if (next && mediaUrls === null) {
+      try {
+        const res = await fetch("/api/admin/media", { cache: "no-store" });
+        const data: any = await res.json().catch(() => null);
+        setMediaUrls(res.ok && Array.isArray(data?.items) ? data.items : []);
+      } catch {
+        setMediaUrls([]);
+      }
+    }
+  }
+
+  async function reuseImage(url: string) {
+    setBusy(true); setError(null);
+    try {
+      const add = await fetch(`/api/admin/products/${productId}/images`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, isPrimary: images.length === 0, sortOrder: images.length }) });
+      const addData: any = await add.json().catch(() => null);
+      if (!add.ok) throw new Error(addData?.error || "Could not add image.");
+      setImages((prev) => [...prev, addData.image].sort((a,b)=>Number(b.isPrimary)-Number(a.isPrimary)||a.sortOrder-b.sortOrder));
+    } catch (e: any) { setError(e.message || "Could not add image."); } finally { setBusy(false); }
+  }
 
   async function upload(file: File) {
     setBusy(true); setError(null);
@@ -77,11 +103,34 @@ export function ProductImagesManager({ productId, initialImages }: { productId: 
           <h2 className="text-sm font-semibold text-[#0A0A0A]">Product images</h2>
           <p className="mt-1 text-xs text-stone-500">JPG/PNG/WEBP, max 5MB. Drag and drop or click to upload. Use Up/Down to reorder.</p>
         </div>
-        <label className={`inline-flex h-10 cursor-pointer items-center rounded-full bg-[#0A0A0A] px-4 text-sm font-medium text-white ${busy ? "opacity-60" : ""}`}>
-          {busy ? "Working..." : "Upload image"}
-          <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.currentTarget.value = ""; }} />
-        </label>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => void toggleMediaPicker()} className="inline-flex h-10 items-center rounded-full border border-[#d8d0c2] bg-white px-4 text-sm font-medium text-stone-700 hover:bg-[#FAF7F2]">
+            {showMediaPicker ? "Hide library" : "Reuse image"}
+          </button>
+          <label className={`inline-flex h-10 cursor-pointer items-center rounded-full bg-[#0A0A0A] px-4 text-sm font-medium text-white ${busy ? "opacity-60" : ""}`}>
+            {busy ? "Working..." : "Upload image"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.currentTarget.value = ""; }} />
+          </label>
+        </div>
       </div>
+      {showMediaPicker ? (
+        <div className="mt-4 rounded-xl border border-[#ece7de] bg-[#FAF7F2] p-3">
+          <p className="text-xs font-medium uppercase tracking-wider text-stone-500">Previously uploaded images</p>
+          {mediaUrls === null ? (
+            <p className="mt-2 text-sm text-stone-500">Loading…</p>
+          ) : mediaUrls.length === 0 ? (
+            <p className="mt-2 text-sm text-stone-500">No images in the library yet.</p>
+          ) : (
+            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
+              {mediaUrls.map((url) => (
+                <button key={url} type="button" disabled={busy} onClick={() => void reuseImage(url)} title="Add this image" className="group relative aspect-square overflow-hidden rounded-lg border border-[#e7e1d8] bg-white disabled:opacity-50">
+                  <img src={url} alt="Library image" className="h-full w-full object-cover transition group-hover:scale-105" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
       <div
         onDragEnter={(e) => { e.preventDefault(); setDragging(true); }}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}

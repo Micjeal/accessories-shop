@@ -83,6 +83,7 @@ function formatDate(iso: string) {
 export function ProductReviews({ productId, productSlug, averageRating, approvedCount, reviews, currentUser, ownReview }: Props) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(5);
   const [rating, setRating] = useState(String(ownReview?.rating ?? 5));
   const [title, setTitle] = useState(ownReview?.title ?? "");
   const [comment, setComment] = useState(ownReview?.comment ?? "");
@@ -157,8 +158,9 @@ export function ProductReviews({ productId, productSlug, averageRating, approved
               <p className="mt-2 text-sm text-stone-600">Approved customer reviews will appear here.</p>
             </div>
           ) : (
+            <>
             <ul className="space-y-4">
-              {reviews.map((review) => (
+              {reviews.slice(0, visibleCount).map((review) => (
                 <li key={review.id} className="rounded-2xl border border-[#e7e1d8] bg-white p-5 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -181,6 +183,12 @@ export function ProductReviews({ productId, productSlug, averageRating, approved
                 </li>
               ))}
             </ul>
+            {visibleCount < reviews.length ? (
+              <button type="button" onClick={() => setVisibleCount((c) => c + 5)} className="mt-4 inline-flex h-10 items-center justify-center rounded-full border border-[#d8d0c2] px-5 text-sm font-medium text-[#0A0A0A] hover:border-[#0A0A0A]">
+                Show more reviews ({reviews.length - visibleCount} remaining)
+              </button>
+            ) : null}
+            </>
           )}
         </div>
 

@@ -16,6 +16,7 @@ export type ProductFormVariantValue = {
   size: string;
   price: string;
   stock: string;
+  lowStockThreshold: string;
   sku: string;
   isActive: boolean;
 };
@@ -116,6 +117,7 @@ export function ProductForm({
         size: "",
         price: price.trim(),
         stock: "0",
+        lowStockThreshold: "",
         sku: "",
         isActive: true,
       },
@@ -168,6 +170,7 @@ export function ProductForm({
         size: variant.size.trim(),
         price: toNumberOrNull(variant.price),
         stock: toNumberOrNull(variant.stock),
+        lowStockThreshold: toNumberOrNull(variant.lowStockThreshold),
         sku: variant.sku.trim(),
         isActive: variant.isActive,
       })),
@@ -525,7 +528,7 @@ export function ProductForm({
                 </button>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                 <div>
                   <label className={labelClass} htmlFor={`variant-color-${index}`}>
                     Color
@@ -587,6 +590,24 @@ export function ProductForm({
                       updateVariant(index, { stock: event.target.value })
                     }
                     placeholder="0"
+                    disabled={busy}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor={`variant-lowstock-${index}`}>
+                    Low-stock alert
+                  </label>
+                  <input
+                    id={`variant-lowstock-${index}`}
+                    type="number"
+                    min={0}
+                    step={1}
+                    className={`${inputClass} mt-1.5`}
+                    value={variant.lowStockThreshold}
+                    onChange={(event) =>
+                      updateVariant(index, { lowStockThreshold: event.target.value })
+                    }
+                    placeholder="Default (5)"
                     disabled={busy}
                   />
                 </div>

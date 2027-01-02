@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
 
 type Cat = { name: string; slug: string };
+type ExtraLink = { label: string; href: string };
 
-export function CategoryStrip({ categories }: { categories: Cat[] }) {
+export function CategoryStrip({ categories, extraLinks = [] }: { categories: Cat[]; extraLinks?: ExtraLink[] }) {
   const ref = useRef<HTMLElement | null>(null);
   const state = useRef({ active: false, startX: 0, scrollLeft: 0, dragging: false });
 
@@ -52,6 +53,11 @@ export function CategoryStrip({ categories }: { categories: Cat[] }) {
       {categories.slice(0, 6).map((category) => (
         <Link key={category.slug} href={`/category/${category.slug}`} draggable={false} className="whitespace-nowrap transition-colors hover:text-[#0D0C0A]">
           {category.name}
+        </Link>
+      ))}
+      {extraLinks.map((link) => (
+        <Link key={`${link.href}-${link.label}`} href={link.href} draggable={false} className="whitespace-nowrap transition-colors hover:text-[#8B7332]">
+          {link.label}
         </Link>
       ))}
       <Link href="/search?maxPrice=100000" draggable={false} className="whitespace-nowrap transition-colors hover:text-[#8B7332]">Today&apos;s Deals</Link>

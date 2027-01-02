@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { Prisma } from "@/generated/prisma/client";
 import { requirePermission } from "@/lib/auth";
 import { adminErrorResponse, readJsonObject } from "@/lib/admin-api";
 import { AdminError } from "@/lib/admin";
 import { prisma } from "@/lib/db";
+import { normalizeNavLinks } from "@/lib/settings";
 
 function parseOptionalText(value: unknown, field: string, max: number): string | null {
   if (value === undefined || value === null || value === "") return null;
@@ -43,6 +46,14 @@ function parseOptionalInt(value: unknown, field: string, min = 0, max = 10_000_0
   }
   return value;
 }
+function parseOptionalDateTime(value: unknown, field: string): Date | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") throw new AdminError(`${field} must be a date/time string.`, 400);
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) throw new AdminError(`${field} is not a valid date/time.`, 400);
+  return d;
+}
+
 function parseBool(value: unknown, fallback: boolean): boolean {
   if (typeof value === "boolean") return value;
   return fallback;
@@ -72,6 +83,13 @@ export async function PATCH(request: Request) {
 
     const existing = await prisma.storeSettings.findUnique({ where: { id: "default" } });
 
+    const navLinks =
+      body.navLinks === undefined
+        ? existing?.navLinks == null
+          ? undefined
+          : (existing.navLinks as Prisma.InputJsonValue)
+        : normalizeNavLinks(body.navLinks);
+
     const data = {
       storeName,
       tagline: parseOptionalText(body.tagline, "Tagline", 160),
@@ -85,6 +103,8 @@ export async function PATCH(request: Request) {
       currency: "UGX",
       announcement: parseOptionalText(body.announcement, "Announcement", 300),
       announcementActive: parseBool(body.announcementActive, existing?.announcementActive ?? false),
+      announcementStartsAt: parseOptionalDateTime(body.announcementStartsAt, "Announcement start"),
+      announcementEndsAt: parseOptionalDateTime(body.announcementEndsAt, "Announcement end"),
       deliveryFee,
       deliveryKampalaFee,
       deliveryUpcountryFee,
@@ -108,6 +128,7 @@ export async function PATCH(request: Request) {
       returnsPolicy: parseOptionalText(body.returnsPolicy, "Returns policy", 10000),
       privacyPolicy: parseOptionalText(body.privacyPolicy, "Privacy policy", 10000),
       termsPolicy: parseOptionalText(body.termsPolicy, "Terms", 10000),
+      ...(navLinks === undefined ? {} : { navLinks: navLinks ?? Prisma.DbNull }),
     };
 
     const settings = await prisma.storeSettings.upsert({
@@ -116,6 +137,8 @@ export async function PATCH(request: Request) {
       create: { id: "default", ...data },
     });
 
+    revalidateTag("store-settings", "max");
+    revalidateTag("catalog", "max");
     return NextResponse.json({ settings });
   } catch (error) {
     return adminErrorResponse(error, "Update settings error");

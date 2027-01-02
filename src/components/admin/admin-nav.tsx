@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export type AdminNavItem = {
   href: string;
   label: string;
-  icon: "dashboard" | "orders" | "products" | "users" | "analytics" | "discounts" | "reviews" | "marketing" | "settings" | "roles";
+  icon: "dashboard" | "orders" | "products" | "users" | "analytics" | "discounts" | "reviews" | "marketing" | "settings" | "roles" | "categories" | "inventory";
   badge?: number;
 };
 
@@ -71,6 +71,18 @@ const icons: Record<AdminNavItem["icon"], ReactNode> = {
     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="M12 2 4 5.5V11c0 5.25 3.4 8.9 8 10 4.6-1.1 8-4.75 8-10V5.5L12 2Z" />
       <path d="m9 12 2 2 4-5" />
+    </svg>
+  ),
+  categories: (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+    </svg>
+  ),
+  inventory: (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M3 7l9-4 9 4-9 4-9-4Z" />
+      <path d="M3 7v10l9 4 9-4V7" />
+      <path d="M12 11v10" />
     </svg>
   ),
 };

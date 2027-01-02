@@ -7,8 +7,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
 
 type Cat = { name: string; slug: string };
+type ExtraLink = { label: string; href: string };
 
-export function NavDrawer({ categories, userName, isLoggedIn }: { categories: Cat[]; userName?: string | null; isLoggedIn: boolean }) {
+export function NavDrawer({ categories, extraLinks = [], userName, isLoggedIn }: { categories: Cat[]; extraLinks?: ExtraLink[]; userName?: string | null; isLoggedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -71,6 +72,7 @@ export function NavDrawer({ categories, userName, isLoggedIn }: { categories: Ca
                 { href: "/search?sort=newest", label: "New Arrivals" },
                 { href: "/search", label: "Best Sellers" },
                 { href: "/search?maxPrice=100000", label: "Today's Deals" },
+                ...extraLinks,
               ].map((item) => (
                 <Link key={item.label} href={item.href} className="flex items-center justify-between gap-4 py-3.5 text-[15px] text-[#0D0C0A] transition hover:text-[#8B7332]">
                   <span className="min-w-0">{item.label}</span>

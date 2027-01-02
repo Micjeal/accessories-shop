@@ -16,6 +16,22 @@ function Field({labelText,children,hint}:{labelText:string;children:React.ReactN
   return <div><label className={label}>{labelText}</label><div className="mt-1.5">{children}</div>{hint ? <p className="mt-1 text-xs text-stone-500">{hint}</p> : null}</div>;
 }
 
+function toIsoOrNull(v: string): string | null {
+  const t = v.trim();
+  if (!t) return null;
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+function toLocalInput(v: unknown): string {
+  if (!v) return "";
+  const d = v instanceof Date ? v : new Date(String(v));
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+type NavLinkRow = { label: string; href: string };
+
 export function SettingsForm({ initial }: { initial: Settings }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("General");
@@ -37,6 +53,11 @@ export function SettingsForm({ initial }: { initial: Settings }) {
     currency: initial.currency ?? "UGX",
     announcement: initial.announcement ?? "",
     announcementActive: !!initial.announcementActive,
+    announcementStartsAt: toLocalInput(initial.announcementStartsAt),
+    announcementEndsAt: toLocalInput(initial.announcementEndsAt),
+    navLinks: Array.isArray(initial.navLinks)
+      ? initial.navLinks.map((l: any) => ({ label: String(l?.label ?? ""), href: String(l?.href ?? "") }))
+      : [],
     deliveryFee: String(initial.deliveryFee ?? 0),
     deliveryKampalaFee: initial.deliveryKampalaFee ?? "",
     deliveryUpcountryFee: initial.deliveryUpcountryFee ?? "",
@@ -102,6 +123,9 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           deliveryKampalaFee: numOrNull(form.deliveryKampalaFee),
           deliveryUpcountryFee: numOrNull(form.deliveryUpcountryFee),
           freeDeliveryThreshold: numOrNull(form.freeDeliveryThreshold),
+          announcementStartsAt: toIsoOrNull(form.announcementStartsAt),
+          announcementEndsAt: toIsoOrNull(form.announcementEndsAt),
+          navLinks: form.navLinks.filter((l) => l.label.trim() && l.href.trim()),
         }),
       });
       const data: any = await res.json().catch(() => null);
@@ -190,6 +214,47 @@ export function SettingsForm({ initial }: { initial: Settings }) {
               <Field labelText="Currency"><input className={`${input} bg-stone-50`} value="UGX" readOnly /></Field>
               <label className="flex items-center gap-2 self-end pb-2 text-sm text-stone-700"><input type="checkbox" checked={form.announcementActive} onChange={(e)=>set("announcementActive",e.target.checked)} /> Announcement active</label>
               <div className="sm:col-span-2"><Field labelText="Announcement text"><textarea className={input} rows={3} value={form.announcement} onChange={(e)=>set("announcement",e.target.value)} maxLength={300} /></Field></div>
+              <Field labelText="Announcement starts at" hint="Optional schedule. Leave empty for no start limit."><input type="datetime-local" className={input} value={form.announcementStartsAt} onChange={(e)=>set("announcementStartsAt",e.target.value)} /></Field>
+              <Field labelText="Announcement ends at" hint="Optional schedule. Leave empty for no end limit."><input type="datetime-local" className={input} value={form.announcementEndsAt} onChange={(e)=>set("announcementEndsAt",e.target.value)} /></Field>
+            </div>
+          </section>
+        ) : null}
+
+        {tab === "Store" ? (
+          <section className={card}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-2xl text-[#0A0A0A]">Navigation links</h2>
+                <p className="mt-1 text-sm text-stone-600">Extra links shown in the storefront category strip, after the categories. Use internal paths like /sale or full https URLs.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setForm((p) => ({ ...p, navLinks: [...p.navLinks, { label: "", href: "" }] }))}
+                className="inline-flex h-9 items-center rounded-full border border-[#d8d0c2] bg-white px-4 text-xs font-medium text-[#0A0A0A] hover:bg-[#FAF7F2]"
+              >
+                + Add link
+              </button>
+            </div>
+            <div className="mt-4 space-y-3">
+              {form.navLinks.length === 0 ? (
+                <p className="text-sm text-stone-500">No custom links. The strip shows only built-in links and categories.</p>
+              ) : (
+                form.navLinks.map((link, index) => (
+                  <div key={index} className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
+                    <input className={input} value={link.label} placeholder="Label (e.g. Sale)" maxLength={60}
+                      onChange={(e) => setForm((p) => ({ ...p, navLinks: p.navLinks.map((l, i) => i === index ? { ...l, label: e.target.value } : l) }))} />
+                    <input className={input} value={link.href} placeholder="/sale or https://..." maxLength={300}
+                      onChange={(e) => setForm((p) => ({ ...p, navLinks: p.navLinks.map((l, i) => i === index ? { ...l, href: e.target.value } : l) }))} />
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, navLinks: p.navLinks.filter((_, i) => i !== index) }))}
+                      className="inline-flex h-10 items-center justify-center rounded-lg border border-red-200 bg-white px-3 text-xs font-medium text-red-700 hover:bg-red-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
           </section>
         ) : null}
@@ -255,6 +320,24 @@ export function SettingsForm({ initial }: { initial: Settings }) {
               <Field labelText="Returns policy"><textarea className={input} rows={6} value={form.returnsPolicy} onChange={(e)=>set("returnsPolicy",e.target.value)} /></Field>
               <Field labelText="Privacy policy"><textarea className={input} rows={6} value={form.privacyPolicy} onChange={(e)=>set("privacyPolicy",e.target.value)} /></Field>
               <Field labelText="Terms"><textarea className={input} rows={6} value={form.termsPolicy} onChange={(e)=>set("termsPolicy",e.target.value)} /></Field>
+            </div>
+            <div className="mt-6 border-t border-[#e7e1d8] pt-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">Preview</p>
+              <p className="mt-1 text-xs text-stone-500">How the policies will look on the storefront (plain text rendering).</p>
+              <div className="mt-3 grid gap-4 lg:grid-cols-3">
+                {([
+                  ["Returns policy", form.returnsPolicy],
+                  ["Privacy policy", form.privacyPolicy],
+                  ["Terms", form.termsPolicy],
+                ] as const).map(([title, text]) => (
+                  <div key={title} className="rounded-xl border border-[#e7e1d8] bg-[#FAF7F2] p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8a6722]">{title}</p>
+                    <p className="mt-2 min-h-16 whitespace-pre-line text-sm leading-6 text-stone-700">
+                      {text.trim() ? text : <span className="italic text-stone-400">Nothing published yet.</span>}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         ) : null}
