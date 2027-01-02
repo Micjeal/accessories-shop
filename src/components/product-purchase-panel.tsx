@@ -20,6 +20,7 @@ type ProductPurchasePanelProps = {
   basePrice: number;
   variants: PurchaseVariant[];
   onColorChange?: (color: string | null) => void;
+  whatsappNumber?: string | null;
 };
 
 function unique(values: string[]): string[] {
@@ -33,6 +34,7 @@ export function ProductPurchasePanel({
   basePrice,
   variants,
   onColorChange,
+  whatsappNumber,
 }: ProductPurchasePanelProps) {
   const { addItem } = useCart();
   const colors = useMemo(() => unique(variants.map((variant) => variant.color)), [variants]);

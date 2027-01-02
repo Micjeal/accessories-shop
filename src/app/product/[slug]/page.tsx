@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { getProductBySlug, getProductMeta, getRelatedProducts } from "@/lib/catalog";
 import { getCurrentUser } from "@/lib/auth";
+import { getStoreSettings } from "@/lib/settings";
 import { getProductImageUrl } from "@/lib/format";
 import { getReviewSummaries, maskReviewerName } from "@/lib/reviews";
 import { ProductPurchaseSection } from "@/components/product-purchase-section";

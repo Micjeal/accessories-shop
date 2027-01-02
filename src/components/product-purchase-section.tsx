@@ -45,6 +45,7 @@ export function ProductPurchaseSection({
   categoryName,
   basePrice,
   variants,
+  whatsappNumber,
   children,
 }: {
   productId: string;
@@ -54,6 +55,7 @@ export function ProductPurchaseSection({
   categoryName: string;
   basePrice: number;
   variants: PurchaseVariant[];
+  whatsappNumber?: string | null;
   children?: ReactNode;
 }) {
   const initial = variants.find((v) => v.stock > 0) ?? variants[0] ?? null;
@@ -95,6 +97,7 @@ export function ProductPurchaseSection({
           basePrice={basePrice}
           variants={variants}
           onColorChange={setSelectedColor}
+          whatsappNumber={whatsappNumber}
         />
       </div>
     </>

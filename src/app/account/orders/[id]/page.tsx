@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { formatUGX } from "@/lib/format";
+import { ReturnRequestForm } from "@/components/account/return-request-form";
 import { getStoreSettings } from "@/lib/settings";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/order-status";
 import { PrintButton } from "./print-button";
