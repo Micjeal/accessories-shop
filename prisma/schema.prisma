@@ -270,6 +270,8 @@ model Order {
   paymentStatus       PaymentStatus        @default(UNPAID)
   paymentMethod       PaymentMethod?
   transactionId       String?              @unique
+  momoReference       String?
+  paymentProofNote    String?
   trackingNumber      String?
   courier             String?
   deliveryNote        String?
@@ -289,6 +291,31 @@ model Order {
   @@index([userId])
   @@index([status])
   @@index([discountId])
+}
+
+model DeliveryZone {
+  id        String   @id @default(cuid())
+  name      String
+  areas     String?
+  fee       Int      @default(0)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BackInStockRequest {
+  id        String   @id @default(cuid())
+  productId String
+  variantId String?
+  email     String?
+  phone     String?
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  notifiedAt DateTime?
+
+  @@index([productId, createdAt])
+  @@index([status, createdAt])
 }
 
 model StoreSettings {

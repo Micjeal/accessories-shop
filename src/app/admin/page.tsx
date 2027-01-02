@@ -358,8 +358,25 @@ export default async function AdminDashboardPage({
     : [];
   const topImageMap = new Map(topProductImages.map((p) => [p.id, p]));
 
+  const [pendingPaymentCount, newMessagesCount, pendingReturnsCount] = await Promise.all([
+    prisma.order.count({ where: { paymentStatus: "PENDING_VERIFICATION" } }).catch(() => 0),
+    prisma.contactMessage.count({ where: { status: "NEW" } }).catch(() => 0),
+    prisma.returnRequest.count({ where: { status: "PENDING" } }).catch(() => 0),
+  ]);
+
   return (
     <div className="space-y-6">
+      {(pendingPaymentCount > 0 || newMessagesCount > 0 || pendingReturnsCount > 0 || lowStockVariants.length > 0) ? (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-900">Attention needed</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            {pendingPaymentCount > 0 ? <a href="/admin/orders?status=PENDING" className="rounded-full bg-white px-3 py-1.5 text-amber-900 ring-1 ring-amber-200">Pending payment verifications: {pendingPaymentCount}</a> : null}
+            {pendingReturnsCount > 0 ? <a href="/admin/returns" className="rounded-full bg-white px-3 py-1.5 text-amber-900 ring-1 ring-amber-200">Pending returns: {pendingReturnsCount}</a> : null}
+            {newMessagesCount > 0 ? <a href="/admin/messages" className="rounded-full bg-white px-3 py-1.5 text-amber-900 ring-1 ring-amber-200">New messages: {newMessagesCount}</a> : null}
+            {lowStockVariants.length > 0 ? <a href="/admin/inventory" className="rounded-full bg-white px-3 py-1.5 text-amber-900 ring-1 ring-amber-200">Low stock items: {lowStockVariants.length}</a> : null}
+          </div>
+        </section>
+      ) : null}
       <section aria-label="Store statistics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div data-stat="revenue" className="flex h-full min-w-0 flex-col rounded-2xl border border-[#e7e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(10,10,10,0.04)]">
           <div className="flex items-start justify-between gap-3">
